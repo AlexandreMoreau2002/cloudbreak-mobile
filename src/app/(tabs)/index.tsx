@@ -33,7 +33,8 @@ import { localizeScoreResponse } from '@/services/mockData/score';
 import { useTerrainValidation } from '@/hooks/useTerrainValidation';
 import { useTerrainAutoDetect } from '@/hooks/useTerrainAutoDetect';
 import { ConditionsSection } from '@/components/conditions-section';
-import type { Peak, ScoreResponse } from '@/services/mockData/types';
+import { isUnavailableCell } from '@/services/mockData/types';
+import type { Peak, ScoreResponse, UnavailableScoreCell, WeekScoreCell } from '@/services/mockData/types';
 import { usePendingTerrainOpen } from '@/hooks/usePendingTerrainOpen';
 
 const SEARCH_ROUTE = '/(tabs)/search' as Href;
@@ -157,12 +158,17 @@ export default function HomeScreen() {
     weekData && (!weekData.byDate[selectedDate] || Object.keys(weekData.byDate[selectedDate]).length === 0)
       ? today
       : selectedDate;
-  const rawDisplayScore: ScoreResponse | null = weekData?.byDate[effectiveDate]?.[selectedHour] ?? null;
+  const rawCell: WeekScoreCell | null = weekData?.byDate[effectiveDate]?.[selectedHour] ?? null;
+  // Cellule indisponible : la carte affiche un « — » discret, jamais un faux 0 %.
+  const unavailableCell: UnavailableScoreCell | null = isUnavailableCell(rawCell) ? rawCell : null;
+  const rawDisplayScore: ScoreResponse | null = rawCell && !isUnavailableCell(rawCell) ? rawCell : null;
   const displayScore: ScoreResponse | null = rawDisplayScore
     ? localizeScoreResponse(rawDisplayScore)
     : null;
-  const isLoading = weekLoading && displayScore == null;
-  const isRefreshing = weekLoading && displayScore != null;
+  const cardScore: WeekScoreCell | null = displayScore ?? unavailableCell;
+  const hasCell = cardScore != null;
+  const isLoading = weekLoading && !hasCell;
+  const isRefreshing = weekLoading && hasCell;
 
   // Retient le dernier sommet affiché avec succès — permet d'y revenir si un
   // sommet sans cache tombe sur le quota (voir handleDismissQuota)
@@ -327,23 +333,23 @@ export default function HomeScreen() {
       );
     }
 
-    if (displayScore) {
+    if (cardScore) {
       return (
         <View style={[styles.forecastStack, isRefreshing && { opacity: 0.7 }]}>
           {isOffline && cachedAt ? <OfflineBanner cachedAt={cachedAt} /> : null}
           {renderRateLimitState()}
           <PeakHeader peak={selectedPeak} isFavorite={isFavorite(selectedPeak.id)} onToggleFavorite={handleToggleFavorite} onShare={handleShare} />
           <ScoreCard
-            score={displayScore}
+            score={cardScore}
             date={selectedDate}
-            contextMessage={displayScore.context_message}
+            contextMessage={displayScore?.context_message}
             selectedHour={selectedHour}
             onSelectHour={(h) => { userClickedHourRef.current = true; setSelectedHour(h); }}
             onValidateTerrain={handleValidateTerrain}
             onHelp={handleOpenWhy}
           />
           <WeekStrip selectedDate={selectedDate} onSelectDate={handleSelectDate} dayScores={weekData?.bestByDate} />
-          <ConditionsSection score={displayScore} />
+          {displayScore ? <ConditionsSection score={displayScore} /> : null}
           <FavoritesGrid favorites={favorites} onSelectPeak={handleSelectFavoritePeak} />
         </View>
       );
@@ -389,6 +395,23 @@ export default function HomeScreen() {
                 title={i18n.t('home.quotaNoCacheTitle')}
                 message={i18n.t('home.quotaNoCacheMessage')}
                 action={{ label: i18n.t('home.goToSearch'), onPress: handleGoToSearch }}
+              />
+            </View>
+          </View>
+        );
+      }
+
+      if (weekError === 'WEATHER_UNAVAILABLE') {
+        return (
+          <View style={styles.forecastStack}>
+            <PeakHeader peak={selectedPeak} isFavorite={isFavorite(selectedPeak.id)} onToggleFavorite={handleToggleFavorite} onShare={handleShare} />
+            <View style={[styles.errorCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <ErrorState
+                icon="cloud-offline-outline"
+                title={i18n.t('home.weatherUnavailableTitle')}
+                message={i18n.t('home.weatherUnavailableMessage')}
+                action={{ label: i18n.t('common.retry'), onPress: refresh }}
+                actionTestID="weather-unavailable-retry-button"
               />
             </View>
           </View>
