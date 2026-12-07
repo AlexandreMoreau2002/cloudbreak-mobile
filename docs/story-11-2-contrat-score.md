@@ -12,6 +12,14 @@ Suite de la story backend 11.1 (« plus de faux zéro »). Le backend a changé 
 
 Le code de raison arrive dans `context_code` (`score.context.none.clear_sky`, `score.context.none.overcast_summit`).
 
+## Ajout contrat 11.4 (backend)
+
+- Codes ajoutés : `score.context.high.summit_emerges` (params `layer_top_m`, `margin_m`), `score.context.medium.ground_fog` (sans paramètre). Clés fr et en.
+- Codes retirés : `score.context.high.stable_window`, `score.context.high.favorable_window` (types, i18n, mocks, tests).
+- `conditions` gagne `layer_top_m` et `valley_inversion_c` (`number | null`) ; `context_params.cloud_base_gap_m` se mesure au haut de couche.
+- `cloud_layer_viz` décrit désormais le profil de la **vallée** ; schéma inchangé.
+- Mock `MOCK_SCORE_HIGH` : `high.summit_emerges`. Caches passés en `v7` (semaine) et `v4` (`useScore`).
+
 ## Comportement côté app
 
 - **Cellule indisponible** : la `ScoreCard` n'affiche qu'un « — » discret (sans pourcentage, sans libellé, sans soleil, sans texte « indisponible »). Les chips d'heure restent utilisables. La section « Conditions » n'est pas rendue pour cette heure.
@@ -24,8 +32,8 @@ Le code de raison arrive dans `context_code` (`score.context.none.clear_sky`, `s
 
 ## Cache offline
 
-- `useWeekData` : `CACHE_VERSION` v5 → **v6** (les anciennes entrées contiennent la sentinelle 5000 et des faux 0 %).
-- `useScore` : `SCORE_CACHE_VERSION` v2 → **v3** (même raison).
+- `useWeekData` : `CACHE_VERSION` v5 → **v6** (puis **v7** avec le contrat 11.4) (les anciennes entrées contiennent la sentinelle 5000 et des faux 0 %).
+- `useScore` : `SCORE_CACHE_VERSION` v2 → **v3** (puis **v4**) (même raison).
 - Choix : une semaine contenant au moins une cellule indisponible n'est réutilisée que **10 min** (au lieu de 3 h, aligné sur le TTL du cache météo serveur). Au-delà, nouvel appel silencieux au prochain chargement. Les semaines complètes gardent 3 h.
 
 ## Fichiers

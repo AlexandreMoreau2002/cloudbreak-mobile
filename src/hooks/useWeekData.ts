@@ -29,9 +29,9 @@ export type WeekData = {
   bestByDate: WeekScores;
 };
 
-// v6 : contrat 11.1 (cloud_base nullable, cellules indisponibles) — les anciennes entrées
+// v7 (contrat 11.4 : codes high/medium, conditions) ; v6 : contrat 11.1 (cloud_base nullable, cellules indisponibles) — les anciennes entrées
 // contiennent la sentinelle cloud_base = 5000 et des faux 0 %.
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3h
 // Une semaine avec au moins une cellule indisponible expire vite : la donnée manquante
 // revient en général au prochain rafraîchissement du fournisseur (cache serveur 10 min).

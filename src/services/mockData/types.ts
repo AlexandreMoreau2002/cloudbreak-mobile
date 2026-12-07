@@ -40,6 +40,10 @@ export interface ScoreConditions {
   inversion_detected?: boolean | null;
   pressure_hpa?: number | null;
   cloud_cover_low_pct?: number | null;
+  /** Haut de la couche de vallée (m), null si inconnu. */
+  layer_top_m?: number | null;
+  /** Inversion dans la vallée (°C), null si inconnue. */
+  valley_inversion_c?: number | null;
 }
 
 export interface ScoreCloudLayerPoint {

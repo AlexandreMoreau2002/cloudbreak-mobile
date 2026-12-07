@@ -103,7 +103,7 @@ jest.mock('@/utils/i18n', () => ({
       'score.high': 'Élevée',
       'score.medium': 'Moyenne',
       'score.low': 'Faible',
-      'score.context.high.favorable_window': 'Conditions favorables : la couche est bien placée pour une mer de nuage.',
+      'score.context.high.summit_emerges': 'Le sommet dépasse la couche d\'environ 200 m.',
       'paywall.quotaCounterNone': 'Quota épuisé',
       'paywall.quotaTitle': 'Quota atteint',
       'paywall.quotaSubtitle': 'Vous avez atteint votre limite quotidienne.',
@@ -276,8 +276,8 @@ const MOCK_SCORE_DATA: ScoreResponse = {
   peak_region: 'Massif du Mont-Blanc',
   peak_slug: 'mont-blanc',
   label: 'Élevée',
-  context_code: 'score.context.high.favorable_window',
-  context_message: 'Conditions favorables : la couche est bien placée pour une mer de nuage.',
+  context_code: 'score.context.high.summit_emerges',
+  context_message: 'Le sommet dépasse la couche d\'environ 200 m.',
   optimal_window_start: '06:40',
   optimal_window_end: '08:15',
   sunrise: '07:02',
@@ -470,7 +470,7 @@ describe('HomeScreen', () => {
 
     render(<HomeScreen />);
     expect(screen.getByTestId('score-card')).toBeTruthy();
-    expect(screen.getByText('Conditions favorables : la couche est bien placée pour une mer de nuage.')).toBeTruthy();
+    expect(screen.getByText("Le sommet dépasse la couche d'environ 200 m.")).toBeTruthy();
     expect(screen.getByTestId('week-strip')).toBeTruthy();
     expect(screen.getByText('Activer une alerte')).toBeTruthy();
   });
@@ -653,7 +653,7 @@ describe('HomeScreen', () => {
     mockUseWeekData.mockImplementation(() => currentState);
 
     const { rerender } = render(<HomeScreen />);
-    expect(screen.getByText('Conditions favorables : la couche est bien placée pour une mer de nuage.')).toBeTruthy();
+    expect(screen.getByText("Le sommet dépasse la couche d'environ 200 m.")).toBeTruthy();
 
     // Refresh du même sommet — les données sont conservées pendant le fetch
     currentState = { data: existingData, loading: true, error: null };

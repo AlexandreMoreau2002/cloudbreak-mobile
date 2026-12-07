@@ -50,7 +50,7 @@ function makeCacheableScore() {
   return {
     ...MOCK_SCORE_RESPONSE,
     label_code: 'score.label.high',
-    context_code: 'score.context.high.stable_window',
+    context_code: 'score.context.high.summit_emerges',
   };
 }
 

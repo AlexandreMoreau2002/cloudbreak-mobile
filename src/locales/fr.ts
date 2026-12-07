@@ -24,13 +24,13 @@ export default {
         overcast_summit: "Pas de mer de nuage aujourd'hui : la couche nuageuse est au niveau du sommet ou au-dessus.",
       },
       high: {
-        stable_window: 'Conditions favorables : la base nuageuse reste sous le sommet de %{cloud_base_gap_m} m.',
-        favorable_window: 'Conditions favorables : la couche est bien placée pour une mer de nuage.',
+        summit_emerges: 'Le sommet dépasse la couche d\'environ %{margin_m} m.',
       },
       medium: {
         no_inversion: "Scénario limite : l'inversion reste trop faible pour verrouiller la couche.",
         cloud_base_close: 'Scénario limite : la base nuageuse reste à %{cloud_base_gap_m} m sous le sommet.',
         wind_fragile: 'Scénario limite : le vent fragilise encore la couche.',
+        ground_fog: 'Brouillard en vallée, épaisseur inconnue.',
         borderline_window: 'Scénario limite : la mer de nuage reste possible mais fragile.',
       },
       low: {

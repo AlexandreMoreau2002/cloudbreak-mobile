@@ -65,7 +65,7 @@ export type ScoreInput = Pick<ScoreResponse, RequiredScoreKeys> &
     conditions: ScoreConditionsInput;
   };
 
-const VERDICTS: ReadonlyArray<ScoreResponse['verdict']> = ['none', 'high', 'medium', 'low'];
+const VERDICTS: readonly ScoreResponse['verdict'][] = ['none', 'high', 'medium', 'low'];
 
 function buildConditions(conditions: ScoreConditionsInput): ScoreConditions {
   return {
@@ -85,6 +85,8 @@ function buildConditions(conditions: ScoreConditionsInput): ScoreConditions {
     inversion_detected: conditions.inversion_detected ?? conditions.inversion_present ?? null,
     pressure_hpa: conditions.pressure_hpa ?? null,
     cloud_cover_low_pct: conditions.cloud_cover_low_pct ?? null,
+    layer_top_m: conditions.layer_top_m ?? null,
+    valley_inversion_c: conditions.valley_inversion_c ?? null,
   };
 }
 
@@ -174,6 +176,8 @@ export const MOCK_SCORE_HIGH: ScoreResponse = normalizeScoreResponse({
   peak_slug: 'croix-de-chamrousse',
   prediction_id: 'mock-prediction-high',
   context_message: null,
+  context_code: 'score.context.high.summit_emerges',
+  context_params: { layer_top_m: 2057, margin_m: 200 },
   optimal_window_start: '06:40',
   optimal_window_end: '08:15',
   sunrise: '07:02',
@@ -190,6 +194,8 @@ export const MOCK_SCORE_HIGH: ScoreResponse = normalizeScoreResponse({
     inversion_delta: 4.8,
     inversion_present: true,
     pressure_hpa: 1028,
+    layer_top_m: 2057,
+    valley_inversion_c: 4.8,
   },
   cloud_layer_viz: buildCloudLayerViz(2257, 1200, [
     { pressure_hpa: 925, altitude_m: 730, relative_humidity: 92, temperature_c: 8.3 },

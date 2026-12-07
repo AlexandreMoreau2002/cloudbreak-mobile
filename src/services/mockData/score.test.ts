@@ -41,6 +41,14 @@ describe('mockData/score', () => {
     expect(MOCK_SCORE_HIGH.cloud_layer_viz?.pressure_levels).toHaveLength(3);
   });
 
+  it('utilise high.summit_emerges et les nouvelles conditions 11.4 sur le mock high', () => {
+    expect(MOCK_SCORE_HIGH.context_code).toBe('score.context.high.summit_emerges');
+    expect(MOCK_SCORE_HIGH.context_params).toEqual({ layer_top_m: 2057, margin_m: 200 });
+    expect(MOCK_SCORE_HIGH.conditions.layer_top_m).toBe(2057);
+    expect(MOCK_SCORE_HIGH.conditions.valley_inversion_c).toBe(4.8);
+    expect(MOCK_SCORE_LOW.conditions.layer_top_m).toBeNull();
+  });
+
   it('expose un message contextuel sur le score low', () => {
     expect(MOCK_SCORE_LOW.context_code).toBe('score.context.low.sunny_clear');
     expect(MOCK_SCORE_LOW.context_message).toContain('Pas de nuages');

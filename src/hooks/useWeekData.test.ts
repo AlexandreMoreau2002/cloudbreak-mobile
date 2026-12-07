@@ -194,7 +194,7 @@ describe('useWeekData', () => {
 
     expect(mockFetchWeekScores).toHaveBeenCalledTimes(1);
     expect(result.current.data?.byDate[TODAY][6].score).toBe(72);
-    expect(mockAsyncStorage.setItem.mock.calls[0][0]).toContain('cache:weekdata:v6:peak-1:2026-03-24');
+    expect(mockAsyncStorage.setItem.mock.calls[0][0]).toContain('cache:weekdata:v7:peak-1:2026-03-24');
   });
 
   describe('cellules indisponibles (contrat 11.1)', () => {

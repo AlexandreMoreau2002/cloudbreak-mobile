@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AsyncState, ScoreResponse } from '@/services/mockData/types';
 
-const SCORE_CACHE_VERSION = 'v3';
+const SCORE_CACHE_VERSION = 'v4';
 const CACHE_TTL_MS = 7200 * 1000; // 2h
 
 interface CacheEntry {

@@ -20,6 +20,15 @@ describe('locale fr', () => {
     expect(Object.keys(en.score.context.none).sort()).toEqual(['clear_sky', 'overcast_summit']);
   });
 
+  it('expose les codes high/medium du contrat 11.4 et retire les anciens', () => {
+    expect(Object.keys(fr.score.context.high)).toEqual(['summit_emerges']);
+    expect(Object.keys(en.score.context.high)).toEqual(['summit_emerges']);
+    expect(fr.score.context.high.summit_emerges).toContain('%{margin_m}');
+    expect(en.score.context.high.summit_emerges).toContain('%{margin_m}');
+    expect(fr.score.context.medium.ground_fog).toContain('Brouillard');
+    expect(en.score.context.medium.ground_fog).toContain('Fog');
+  });
+
   it('expose le namespace reset avec les libellés critiques', () => {
     expect(fr.reset.requestTitle).toBe('Réinitialise ton mot de passe');
     expect(fr.reset.send).toBe('Envoyer le code');

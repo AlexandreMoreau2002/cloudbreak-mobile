@@ -24,13 +24,13 @@ export default {
         overcast_summit: 'No sea of clouds today: the cloud layer is at or above the summit.',
       },
       high: {
-        stable_window: 'Favorable conditions: the cloud base stays %{cloud_base_gap_m} m below the summit.',
-        favorable_window: 'Favorable conditions: the layer is well placed for a sea of clouds.',
+        summit_emerges: 'The summit rises about %{margin_m} m above the layer.',
       },
       medium: {
         no_inversion: 'Borderline scenario: the inversion is still too weak to lock the layer.',
         cloud_base_close: 'Borderline scenario: the cloud base stays %{cloud_base_gap_m} m below the summit.',
         wind_fragile: 'Borderline scenario: the wind still makes the layer fragile.',
+        ground_fog: 'Fog in the valley, thickness unknown.',
         borderline_window: 'Borderline scenario: a sea of clouds is still possible, but fragile.',
       },
       low: {
