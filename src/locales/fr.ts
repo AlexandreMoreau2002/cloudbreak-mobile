@@ -8,6 +8,7 @@ export default {
   score: {
     none: 'Pas de nuages',
     sunny: 'Dégagé',
+    overcast: 'Couvert',
     high: 'Élevée',
     medium: 'Moyenne',
     low: 'Faible',
@@ -19,8 +20,8 @@ export default {
     },
     context: {
       none: {
-        cloud_base_above_summit: "Pas de nuages aujourd'hui : ciel dégagé, profite bien du soleil.",
-        low_cloud_cover: "Pas de nuages aujourd'hui : ciel trop dégagé pour former une vraie couche nuageuse.",
+        clear_sky: "Pas de nuages aujourd'hui : ciel dégagé, profite bien du soleil.",
+        overcast_summit: "Pas de mer de nuage aujourd'hui : la couche nuageuse est au niveau du sommet ou au-dessus.",
       },
       high: {
         stable_window: 'Conditions favorables : la base nuageuse reste sous le sommet de %{cloud_base_gap_m} m.',
@@ -65,6 +66,8 @@ export default {
     retry: 'Réessayer',
     serviceUnavailable: 'Service momentanément indisponible',
     errorGeneric: 'Impossible de charger la prévision',
+    weatherUnavailableTitle: 'Prévision indisponible',
+    weatherUnavailableMessage: 'Les données météo sont incomplètes pour le moment. Réessaie dans un instant.',
     quotaUpgrade: 'Passe à Cloudbreak Pro pour consulter des sommets illimités.',
     discoverPro: 'Découvrir Cloudbreak Pro',
     notNow: 'Pas maintenant',

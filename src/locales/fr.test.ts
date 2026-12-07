@@ -10,7 +10,14 @@ describe('locale fr', () => {
 
   it('expose les libellés de score attendus', () => {
     expect(fr.score.label.none).toBe('Pas de nuages');
-    expect(fr.score.context.none.low_cloud_cover).toContain('Pas de nuages');
+    expect(fr.score.context.none.clear_sky).toContain('Pas de nuages');
+    expect(fr.score.context.none.overcast_summit).toContain('niveau du sommet');
+    expect(fr.score.overcast).toBe('Couvert');
+  });
+
+  it('ne garde plus les codes none disparus du contrat 11.1', () => {
+    expect(Object.keys(fr.score.context.none).sort()).toEqual(['clear_sky', 'overcast_summit']);
+    expect(Object.keys(en.score.context.none).sort()).toEqual(['clear_sky', 'overcast_summit']);
   });
 
   it('expose le namespace reset avec les libellés critiques', () => {

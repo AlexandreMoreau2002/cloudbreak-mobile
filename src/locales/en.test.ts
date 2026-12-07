@@ -9,7 +9,8 @@ describe('locale en', () => {
 
   it('expose les libellés de score attendus', () => {
     expect(en.score.label.none).toBe('No clouds');
-    expect(en.score.context.none.low_cloud_cover).toContain('No clouds');
+    expect(en.score.context.none.clear_sky).toContain('No clouds');
+    expect(en.score.context.none.overcast_summit).toContain('at or above the summit');
   });
 
   it('expose the reset namespace with critical labels', () => {

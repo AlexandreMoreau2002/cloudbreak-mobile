@@ -17,13 +17,16 @@ import { Typography } from '@/constants/typography';
 import { Radius, Spacing } from '@/constants/spacing';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { CloudLayerViz } from '@/components/cloud-layer-viz';
-import type { ScoreResponse } from '@/services/mockData/types';
+import { isClearSky, isOvercastSummit } from '@/constants/scoreReasons';
+import { isUnavailableCell } from '@/services/mockData/types';
+import type { ScoreResponse, WeekScoreCell } from '@/services/mockData/types';
 import type { CloudLayerVizVariant } from '@/components/cloud-layer-viz/types';
 
 const HOUR_OPTIONS = [6, 8, 10, 12, 14, 16, 18, 20, 22];
 
 interface ScoreCardProps {
-  score: ScoreResponse;
+  /** Cellule indisponible : la carte n'affiche qu'un « — » discret, sans texte ni score. */
+  score: WeekScoreCell;
   date: string;
   contextMessage?: string | null;
   selectedHour?: number;
@@ -37,6 +40,8 @@ function getScoreColor(verdict: ScoreResponse['verdict']): string {
 }
 
 function getLabelText(score: ScoreResponse, sunny: boolean): string {
+  // Couche au niveau/au-dessus du sommet : jamais « Pas de nuages » ni soleil.
+  if (isOvercastSummit(score)) return i18n.t('score.overcast').toUpperCase();
   if (score.label?.trim()) {
     return score.label.toUpperCase();
   }
@@ -66,7 +71,11 @@ function getCompactVizVariant(score: ScoreResponse): CloudLayerVizVariant {
   return 'focus';
 }
 
-export function ScoreCard({
+interface AvailableScoreCardProps extends ScoreCardProps {
+  score: ScoreResponse;
+}
+
+function AvailableScoreCard({
   score,
   date,
   contextMessage,
@@ -74,12 +83,12 @@ export function ScoreCard({
   onSelectHour,
   onValidateTerrain,
   onHelp,
-}: ScoreCardProps) {
+}: AvailableScoreCardProps) {
   useLanguage();
   const { scheme } = useTheme();
   const isDark = scheme === 'dark';
-  const isSunny = score.verdict === 'none' && score.cloud_base > score.peak_altitude;
-  const hideCloudInViz = score.verdict === 'none';
+  // Soleil uniquement sur le code de raison `none.clear_sky` (jamais déduit de cloud_base).
+  const isSunny = isClearSky(score);
   const verdictColor = getScoreColor(score.verdict);
   const pillBg = verdictColor + '2E'; // ~18% opacity hex
   const hasContextMessage = Boolean(contextMessage?.trim());
@@ -93,8 +102,6 @@ export function ScoreCard({
   const cardTextDim = isDark ? Colors.dark.textSecondary : Colors.light.textSecondary;
   const accentColor = isDark ? Colors.dark.accent : Colors.light.accent;
   const cardShadow = isDark ? '#000000' : '#A07D5D';
-  const chipBg = isDark ? '#FFFFFF0D' : '#FFFFFFB5';
-  const chipBorder = isDark ? '#FFFFFF14' : '#DCCEBB';
   const compactVizVariant = getCompactVizVariant(score);
 
   return (
@@ -162,43 +169,110 @@ export function ScoreCard({
             viz={viz}
             compact
             variant={compactVizVariant}
-            isSunny={hideCloudInViz}
+            isSunny={isSunny}
             tone={isDark ? 'dark' : 'light'}
           />
         </View>
       </View>
 
       {onSelectHour ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hourRow}>
-          {HOUR_OPTIONS.map((h) => {
-            const isActive = h === selectedHour;
-            return (
-              <TouchableOpacity
-                key={h}
-                onPress={() => {
-                  track('score_hour_changed', { hour: h, verdict: score.verdict });
-                  onSelectHour?.(h);
-                }}
-                style={[
-                  styles.hourChip,
-                  { backgroundColor: chipBg, borderColor: chipBorder },
-                  isActive && { backgroundColor: verdictColor + '33', borderColor: verdictColor + '55' },
-                ]}
-              >
-                <Text style={[styles.hourChipText, { color: cardTextDim }, isActive && { color: verdictColor }]}>
-                  {String(h).padStart(2, '0')}h
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        <HourChips
+          selectedHour={selectedHour}
+          onSelectHour={onSelectHour}
+          activeColor={verdictColor}
+          verdict={score.verdict}
+        />
       ) : null}
 
     </View>
   );
 }
 
+interface HourChipsProps {
+  selectedHour?: number;
+  onSelectHour: (hour: number) => void;
+  activeColor: string;
+  verdict?: ScoreResponse['verdict'];
+}
+
+function HourChips({ selectedHour, onSelectHour, activeColor, verdict }: HourChipsProps) {
+  const { scheme } = useTheme();
+  const isDark = scheme === 'dark';
+  const cardTextDim = isDark ? Colors.dark.textSecondary : Colors.light.textSecondary;
+  const chipBg = isDark ? '#FFFFFF0D' : '#FFFFFFB5';
+  const chipBorder = isDark ? '#FFFFFF14' : '#DCCEBB';
+
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hourRow}>
+      {HOUR_OPTIONS.map((h) => {
+        const isActive = h === selectedHour;
+        return (
+          <TouchableOpacity
+            key={h}
+            onPress={() => {
+              track('score_hour_changed', { hour: h, verdict });
+              onSelectHour(h);
+            }}
+            style={[
+              styles.hourChip,
+              { backgroundColor: chipBg, borderColor: chipBorder },
+              isActive && { backgroundColor: activeColor + '33', borderColor: activeColor + '55' },
+            ]}
+          >
+            <Text style={[styles.hourChipText, { color: cardTextDim }, isActive && { color: activeColor }]}>
+              {String(h).padStart(2, '0')}h
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Cellule horaire indisponible : un « — » discret, sans texte, sans score ni soleil. */
+function UnavailableScoreCard({ selectedHour, onSelectHour }: ScoreCardProps) {
+  useLanguage();
+  const { scheme } = useTheme();
+  const isDark = scheme === 'dark';
+  const accentColor = isDark ? Colors.dark.accent : Colors.light.accent;
+  const dimColor = isDark ? Colors.dark.textSecondary : Colors.light.textSecondary;
+
+  return (
+    <View
+      testID="score-card-unavailable"
+      style={[
+        styles.card,
+        {
+          backgroundColor: isDark ? Colors.dark.surface : Colors.light.surface,
+          borderColor: isDark ? '#FFFFFF12' : Colors.light.border,
+          shadowColor: isDark ? '#000000' : '#A07D5D',
+          shadowOpacity: isDark ? 0.18 : 0.12,
+          shadowRadius: isDark ? 24 : 18,
+        },
+      ]}
+    >
+      <View style={styles.unavailableRow}>
+        <Text testID="score-unavailable-dash" style={[styles.scoreNumber, { color: dimColor, opacity: 0.5 }]}>
+          —
+        </Text>
+      </View>
+      {onSelectHour ? (
+        <HourChips selectedHour={selectedHour} onSelectHour={onSelectHour} activeColor={accentColor} />
+      ) : null}
+    </View>
+  );
+}
+
+export function ScoreCard(props: ScoreCardProps) {
+  if (isUnavailableCell(props.score)) return <UnavailableScoreCard {...props} />;
+  return <AvailableScoreCard {...props} score={props.score} />;
+}
+
 const styles = StyleSheet.create({
+  unavailableRow: {
+    minHeight: 80,
+    justifyContent: 'center',
+  },
   card: {
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing.md,

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ScoreResponse } from '@/services/mockData/types';
+import type { ScoreResponse, UnavailableScoreCell } from '@/services/mockData/types';
 import { __private__, ScoreCard } from '@/components/score-card';
 
 const mockTrack = jest.fn();
@@ -17,6 +17,7 @@ const translate = (key: string) => {
     'score.label.low': 'Faible',
     'score.none': 'Pas de nuages',
     'score.sunny': 'Dégagé',
+    'score.overcast': 'Couvert',
     'score.high': 'Élevée',
     'score.medium': 'Moyenne',
     'score.low': 'Faible',
@@ -118,17 +119,70 @@ describe('ScoreCard', () => {
   });
 
   it('affiche_score_none_avec_couleur_grise', () => {
-    const score = makeScore({ score: 0, verdict: 'none' });
+    const score = makeScore({ score: 0, verdict: 'none', label: null });
     render(<ScoreCard score={score} date="2026-03-23" />);
     expect(screen.getByText('PAS DE NUAGES')).toBeTruthy();
   });
 
-  it('affiche_score_sunny_quand_nuages_au_dessus_du_sommet', () => {
-    const score = makeScore({ score: 0, verdict: 'none', cloud_base: 5000, peak_altitude: 476 });
+  it('affiche_le_soleil_uniquement_pour_none_clear_sky', () => {
+    const score = makeScore({
+      score: 0,
+      verdict: 'none',
+      label: null,
+      cloud_base: null,
+      context_code: 'score.context.none.clear_sky',
+    });
     render(<ScoreCard score={score} date="2026-03-25" />);
     expect(screen.getByText('DÉGAGÉ')).toBeTruthy();
+    expect(screen.getByTestId('cloud-layer-viz-sunny')).toBeTruthy();
   });
 
+  it('naffiche_pas_le_soleil_pour_none_overcast_summit', () => {
+    const score = makeScore({
+      score: 0,
+      verdict: 'none',
+      label: 'Pas de nuages',
+      cloud_base: 5000,
+      peak_altitude: 476,
+      context_code: 'score.context.none.overcast_summit',
+    });
+    render(<ScoreCard score={score} date="2026-03-25" />);
+    expect(screen.getByText('COUVERT')).toBeTruthy();
+    expect(screen.queryByText('PAS DE NUAGES')).toBeNull();
+    expect(screen.queryByTestId('cloud-layer-viz-sunny')).toBeNull();
+  });
+
+  it('naffiche_pas_le_soleil_sur_cloud_base_null_sans_code_clear_sky', () => {
+    const score = makeScore({ score: 0, verdict: 'none', cloud_base: null, context_code: null });
+    render(<ScoreCard score={score} date="2026-03-25" />);
+    expect(screen.queryByTestId('cloud-layer-viz-sunny')).toBeNull();
+  });
+
+  describe('cellule indisponible', () => {
+    const unavailable: UnavailableScoreCell = {
+      available: false,
+      score: null,
+      reason_code: 'score.unavailable.weather_incomplete',
+      missing_field: 'cloud_cover_low',
+    };
+
+    it('affiche_un_tiret_sans_pourcentage_ni_soleil_ni_texte', () => {
+      render(<ScoreCard score={unavailable} date="2026-03-25" />);
+      expect(screen.getByTestId('score-unavailable-dash')).toBeTruthy();
+      expect(screen.getByText('—')).toBeTruthy();
+      expect(screen.queryByText('%')).toBeNull();
+      expect(screen.queryByText(/PAS DE NUAGES|DÉGAGÉ|COUVERT/)).toBeNull();
+      expect(screen.queryByTestId('cloud-layer-viz-sunny')).toBeNull();
+      expect(screen.queryByTestId('score-why-button')).toBeNull();
+    });
+
+    it('garde_les_chips_horaires_utilisables', () => {
+      const onSelectHour = jest.fn();
+      render(<ScoreCard score={unavailable} date="2026-03-25" selectedHour={8} onSelectHour={onSelectHour} />);
+      fireEvent.press(screen.getByText('10h'));
+      expect(onSelectHour).toHaveBeenCalledWith(10);
+    });
+  });
 
   it('affiche le message contextuel quand il est fourni', () => {
     render(

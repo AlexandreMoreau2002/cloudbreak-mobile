@@ -8,6 +8,7 @@ export default {
   score: {
     none: 'No clouds',
     sunny: 'Clear',
+    overcast: 'Overcast',
     high: 'High',
     medium: 'Moderate',
     low: 'Low',
@@ -19,8 +20,8 @@ export default {
     },
     context: {
       none: {
-        cloud_base_above_summit: 'No clouds today: clear skies, enjoy the sunshine.',
-        low_cloud_cover: 'No clouds today: skies are too clear to form a credible low cloud layer.',
+        clear_sky: 'No clouds today: clear skies, enjoy the sunshine.',
+        overcast_summit: 'No sea of clouds today: the cloud layer is at or above the summit.',
       },
       high: {
         stable_window: 'Favorable conditions: the cloud base stays %{cloud_base_gap_m} m below the summit.',
@@ -65,6 +66,8 @@ export default {
     retry: 'Retry',
     serviceUnavailable: 'Service temporarily unavailable',
     errorGeneric: 'Unable to load forecast',
+    weatherUnavailableTitle: 'Forecast unavailable',
+    weatherUnavailableMessage: 'Weather data is incomplete right now. Try again in a moment.',
     quotaUpgrade: 'Upgrade to Cloudbreak Pro for unlimited summits.',
     discoverPro: 'Discover Cloudbreak Pro',
     notNow: 'Not now',
