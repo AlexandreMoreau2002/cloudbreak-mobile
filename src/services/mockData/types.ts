@@ -52,15 +52,19 @@ export interface ScoreCloudLayerPoint {
 
 export interface ScoreCloudLayerViz {
   summit_altitude: number;
-  cloud_base: number;
+  /** null = aucun niveau saturé détecté (contrat 11.1) : ce n'est pas une indisponibilité. */
+  cloud_base: number | null;
   pressure_levels: ScoreCloudLayerPoint[];
 }
 
 export interface ScoreResponse {
+  /** Cellule calculée. Absent des anciens mocks : seul `false` marque une cellule indisponible. */
+  available?: true;
   score: number;
   verdict: 'none' | 'high' | 'medium' | 'low';
   label_code?: string | null;
-  cloud_base: number;
+  /** null = aucun niveau saturé détecté, jamais une valeur par défaut. */
+  cloud_base: number | null;
   peak_name: string;
   peak_altitude: number;
   peak_region?: string | null;
@@ -76,6 +80,20 @@ export interface ScoreResponse {
   stability_hours?: number | null;
   conditions: ScoreConditions;
   cloud_layer_viz?: ScoreCloudLayerViz | null;
+}
+
+/** Cellule horaire non calculable : une donnée météo critique manque (contrat 11.1). */
+export interface UnavailableScoreCell {
+  available: false;
+  score: null;
+  reason_code: string;
+  missing_field: string;
+}
+
+export type WeekScoreCell = ScoreResponse | UnavailableScoreCell;
+
+export function isUnavailableCell(cell: WeekScoreCell | null | undefined): cell is UnavailableScoreCell {
+  return cell != null && cell.available === false;
 }
 
 export interface MockUser {

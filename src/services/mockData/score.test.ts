@@ -80,4 +80,38 @@ describe('mockData/score', () => {
 
     expect(localizeScoreResponse(MOCK_SCORE_MEDIUM).label).toBe('Moyenne');
   });
+
+  it('conserve cloud_base null au lieu de le remplacer par une valeur par défaut', () => {
+    const result = normalizeScoreResponse({
+      score: 0,
+      verdict: 'none',
+      cloud_base: null,
+      peak_name: 'Test',
+      peak_altitude: 1200,
+      conditions: { cloud_base_score: 0, humidity_score: 0.1, wind_score: 0.5, inversion_score: 0 },
+      cloud_layer_viz: { summit_altitude: 1200, cloud_base: null, pressure_levels: [] },
+    });
+
+    expect(result.cloud_base).toBeNull();
+    expect(result.cloud_layer_viz?.cloud_base).toBeNull();
+  });
+
+  it('refuse un payload sans score, sans verdict valide ou sans cloud_base', () => {
+    const base = {
+      score: 10,
+      verdict: 'low',
+      cloud_base: 1000,
+      peak_name: 'Test',
+      peak_altitude: 1200,
+      conditions: { cloud_base_score: 0, humidity_score: 0, wind_score: 0, inversion_score: 0 },
+    };
+    const bad = (patch: Record<string, unknown>) =>
+      normalizeScoreResponse({ ...base, ...patch } as unknown as Parameters<typeof normalizeScoreResponse>[0]);
+
+    expect(() => bad({ score: undefined })).toThrow('Réponse score invalide');
+    expect(() => bad({ verdict: 'unknown' })).toThrow('Réponse score invalide');
+    expect(() => bad({ cloud_base: undefined })).toThrow('Réponse score invalide');
+    expect(() => bad({ conditions: undefined })).toThrow('Réponse score invalide');
+    expect(() => bad({})).not.toThrow();
+  });
 });

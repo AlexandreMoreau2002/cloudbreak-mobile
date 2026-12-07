@@ -194,7 +194,89 @@ describe('useWeekData', () => {
 
     expect(mockFetchWeekScores).toHaveBeenCalledTimes(1);
     expect(result.current.data?.byDate[TODAY][6].score).toBe(72);
-    expect(mockAsyncStorage.setItem.mock.calls[0][0]).toContain('cache:weekdata:v5:peak-1:2026-03-24');
+    expect(mockAsyncStorage.setItem.mock.calls[0][0]).toContain('cache:weekdata:v6:peak-1:2026-03-24');
+  });
+
+  describe('cellules indisponibles (contrat 11.1)', () => {
+    const UNAVAILABLE = {
+      available: false as const,
+      score: null,
+      reason_code: 'score.unavailable.weather_incomplete',
+      missing_field: 'cloud_cover_low',
+    };
+
+    function weekWithUnavailable(): WeekData {
+      const data = makeWeekData();
+      data.byDate[TODAY][6] = UNAVAILABLE;
+      data.byDate[TODAY][8] = { ...MOCK_SCORE, score: 35 };
+      data.byDate[TODAY][10] = { ...MOCK_SCORE, score: 20 };
+      return data;
+    }
+
+    it('ignore une heure indisponible dans le meilleur créneau d\'un cache', async () => {
+      const cached = weekWithUnavailable();
+      for (const hour of [12, 14, 16, 18, 20, 22]) cached.byDate[TODAY][hour] = UNAVAILABLE;
+      mockAsyncStorage.getItem.mockResolvedValueOnce(JSON.stringify({ byDate: cached.byDate, cachedAt: Date.now() }));
+
+      const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(result.current.data?.byDate[TODAY][6]).toEqual(UNAVAILABLE);
+      expect(result.current.data?.bestByDate[TODAY]).toMatchObject({ score: 35, hour: 8 });
+    });
+
+    it('réutilise un cache sans cellule indisponible pendant 3 h', async () => {
+      const cachedData = makeWeekData();
+      mockAsyncStorage.getItem.mockResolvedValueOnce(JSON.stringify({
+        byDate: cachedData.byDate,
+        cachedAt: Date.now() - 60 * 60 * 1000,
+      }));
+
+      const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(mockFetchWeekScores).not.toHaveBeenCalled();
+    });
+
+    it('ne fige pas une cellule indisponible : cache de plus de 10 min refetché en silence', async () => {
+      const stale = weekWithUnavailable();
+      mockAsyncStorage.getItem.mockResolvedValueOnce(JSON.stringify({
+        byDate: stale.byDate,
+        cachedAt: Date.now() - 11 * 60 * 1000,
+      }));
+
+      const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(mockFetchWeekScores).toHaveBeenCalledTimes(1);
+      expect(result.current.error).toBeNull();
+      expect(result.current.data?.byDate[TODAY][6]).toMatchObject({ score: 72 });
+    });
+
+    it('garde un cache avec cellule indisponible de moins de 10 min sans appel réseau', async () => {
+      const fresh = weekWithUnavailable();
+      mockAsyncStorage.getItem.mockResolvedValueOnce(JSON.stringify({
+        byDate: fresh.byDate,
+        cachedAt: Date.now() - 5 * 60 * 1000,
+      }));
+
+      const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(mockFetchWeekScores).not.toHaveBeenCalled();
+      expect(result.current.data?.byDate[TODAY][6]).toEqual(UNAVAILABLE);
+    });
+
+    it('expose WEATHER_UNAVAILABLE quand toute la semaine est indisponible chez le fournisseur', async () => {
+      mockFetchWeekScores.mockRejectedValueOnce(
+        Object.assign(new Error('Données météo incomplètes'), { code: 'WEATHER_UNAVAILABLE', httpStatus: 503 }),
+      );
+
+      const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+      await waitFor(() => expect(result.current.error).toBe('WEATHER_UNAVAILABLE'));
+
+      expect(result.current.data).toBeNull();
+    });
   });
 
   it('bypasses a partial cache and replaces it with a complete fresh batch', async () => {

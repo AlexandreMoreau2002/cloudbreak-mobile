@@ -5,12 +5,13 @@
  *   const state = useScore(peakId, date, hour, token);
  */
 import { fetchScore } from '@/services/api/score';
+import { isApiErrorCode } from '@/services/fetchService';
 import { DEBUG, MOCK_API } from '@/constants/devConfig';
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AsyncState, ScoreResponse } from '@/services/mockData/types';
 
-const SCORE_CACHE_VERSION = 'v2';
+const SCORE_CACHE_VERSION = 'v3';
 const CACHE_TTL_MS = 7200 * 1000; // 2h
 
 interface CacheEntry {
@@ -100,6 +101,12 @@ export function useScore(
       if (code === 'QUOTA_EXCEEDED') {
         if (DEBUG) console.debug('[useScore] quota exceeded', { peakId, date, hour });
         setState({ status: 'error', error: 'QUOTA_EXCEEDED' });
+        return;
+      }
+
+      if (isApiErrorCode(err, 'WEATHER_UNAVAILABLE')) {
+        if (DEBUG) console.debug('[useScore] weather unavailable', { peakId, date, hour });
+        setState({ status: 'error', error: 'WEATHER_UNAVAILABLE' });
         return;
       }
 

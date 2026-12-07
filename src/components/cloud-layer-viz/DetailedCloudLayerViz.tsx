@@ -65,9 +65,11 @@ export function DetailedCloudLayerViz({
         <View style={styles.header}>
           <Text style={[styles.title, { color: palette.cardText }]}>{i18n.t('score.sunny')}</Text>
         </View>
-        <Text style={[styles.summary, { color: palette.cardTextDim }]}>
-          {i18n.t('home.cloudLayerBelow')} {formatMeters(Math.abs(viz.cloud_base - viz.summit_altitude))} m
-        </Text>
+        {viz.cloud_base !== null ? (
+          <Text style={[styles.summary, { color: palette.cardTextDim }]}>
+            {i18n.t('home.cloudLayerBelow')} {formatMeters(Math.abs(viz.cloud_base - viz.summit_altitude))} m
+          </Text>
+        ) : null}
         <View style={styles.chartRow}>
           <View style={styles.axis}>
             <Text style={[styles.axisLabel, { color: palette.cardTextDim }]}>{formatMeters(maxAltitude)} m</Text>
@@ -120,7 +122,7 @@ export function DetailedCloudLayerViz({
         </View>
         <View style={[styles.legendCard, { backgroundColor: palette.legendCardBg, borderColor: palette.legendCardBorder }]}>
           <Text style={[styles.legendLabel, { color: palette.cardTextDim }]}>{i18n.t('home.cloudBaseShort')}</Text>
-          <Text style={[styles.legendValue, { color: palette.cardText }]}>{formatMeters(viz.cloud_base)} m</Text>
+          <Text style={[styles.legendValue, { color: palette.cardText }]}>{viz.cloud_base === null ? '—' : `${formatMeters(viz.cloud_base)} m`}</Text>
         </View>
         <View style={[styles.legendCard, { backgroundColor: palette.legendCardBg, borderColor: palette.legendCardBorder }]}>
           <Text style={[styles.legendLabel, { color: palette.cardTextDim }]}>{i18n.t('home.cloudLayerMargin')}</Text>

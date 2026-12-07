@@ -132,4 +132,10 @@ describe('ScoreDetails', () => {
 
     expect(screen.getByText('Non')).toBeTruthy();
   });
+
+  it('affiche un tiret pour la base nuageuse quand cloud_base est null', () => {
+    render(<ScoreDetails score={makeScore({ cloud_base: null, cloud_layer_viz: null })} />);
+    expect(screen.queryByText('null m')).toBeNull();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
 });
