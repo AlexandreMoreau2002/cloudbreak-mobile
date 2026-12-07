@@ -137,7 +137,7 @@ describe('useScore', () => {
   it('retourne_cache_si_valide', async () => {
     const cachedScore = makeCacheableScore();
     const entry = { data: cachedScore, cachedAt: Date.now() };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
 
@@ -152,7 +152,7 @@ describe('useScore', () => {
   it('appelle_api_si_cache_expire', async () => {
     const expiredCachedAt = Date.now() - 3 * 60 * 60 * 1000; // 3h ago
     const entry = { data: makeCacheableScore(), cachedAt: expiredCachedAt };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
     mockFetchScore.mockResolvedValue(MOCK_SCORE_RESPONSE);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
@@ -270,7 +270,7 @@ describe('useScore', () => {
     const consoleSpy = jest.spyOn(console, 'debug').mockImplementation(() => {});
     mockDevConfigState.DEBUG = true;
     const entry = { data: makeCacheableScore(), cachedAt: Date.now() };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
 
@@ -286,7 +286,7 @@ describe('useScore', () => {
     const consoleSpy = jest.spyOn(console, 'debug').mockImplementation(() => {});
     mockDevConfigState.DEBUG = true;
     const expiredEntry = { data: makeCacheableScore(), cachedAt: Date.now() - 3 * 60 * 60 * 1000 };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(expiredEntry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(expiredEntry);
     mockFetchScore.mockResolvedValue(MOCK_SCORE_RESPONSE);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
@@ -333,7 +333,7 @@ describe('useScore', () => {
 
   it('ignore_un_cache_legacy_sans_codes_i18n', async () => {
     const legacyEntry = { data: MOCK_SCORE_RESPONSE, cachedAt: Date.now() };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(legacyEntry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(legacyEntry);
     mockFetchScore.mockResolvedValue(MOCK_SCORE_RESPONSE);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
@@ -353,7 +353,7 @@ describe('useScore', () => {
       },
       cachedAt: Date.now(),
     };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(inconsistentEntry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(inconsistentEntry);
     mockFetchScore.mockResolvedValue(MOCK_SCORE_RESPONSE);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
@@ -373,7 +373,7 @@ describe('useScore', () => {
       },
       cachedAt: Date.now(),
     };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
     mockFetchScore.mockResolvedValue(MOCK_SCORE_RESPONSE);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
@@ -394,7 +394,7 @@ describe('useScore', () => {
       context_code: 'score.context.none.clear_window',
     };
     const entry = { data: cachedScore, cachedAt: Date.now() };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
 
@@ -428,7 +428,7 @@ describe('useScore', () => {
       context_code,
     };
     const entry = { data: cachedScore, cachedAt: Date.now() };
-    asyncStorageStore['cache:score:v3:peak-1:2026-03-23:6'] = JSON.stringify(entry);
+    asyncStorageStore['cache:score:v4:peak-1:2026-03-23:6'] = JSON.stringify(entry);
 
     const { result } = renderHook(() => useScore('peak-1', '2026-03-23', 6, 'mock-token'));
 
