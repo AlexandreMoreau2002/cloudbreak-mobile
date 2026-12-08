@@ -172,12 +172,13 @@ export default function HomeScreen() {
 
   // Retient le dernier sommet affiché avec succès — permet d'y revenir si un
   // sommet sans cache tombe sur le quota (voir handleDismissQuota)
+  // Une cellule indisponible compte aussi : le sommet a bien été chargé.
   useEffect(() => {
-    if (displayScore && selectedPeak) {
+    if (cardScore && selectedPeak) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement/reset d'état déclenché par un changement de dépendance (pattern existant, comportement couvert par les tests)
       setLastSuccessfulPeak(selectedPeak);
     }
-  }, [displayScore, selectedPeak]);
+  }, [cardScore, selectedPeak]);
 
   const hasDisplayScore = displayScore != null;
 
@@ -273,7 +274,7 @@ export default function HomeScreen() {
     if (selectedPeak) track('quota_dismissed', { peak_id: selectedPeak.id });
     // Pas de cache pour ce sommet mais un autre a déjà été chargé avec succès
     // aujourd'hui → on y revient plutôt que d'afficher une erreur trompeuse
-    if (!displayScore && lastSuccessfulPeak && lastSuccessfulPeak.id !== selectedPeak?.id) {
+    if (!cardScore && lastSuccessfulPeak && lastSuccessfulPeak.id !== selectedPeak?.id) {
       setSelectedPeak(lastSuccessfulPeak);
       return;
     }

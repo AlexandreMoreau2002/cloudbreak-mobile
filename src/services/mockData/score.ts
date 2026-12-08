@@ -108,6 +108,8 @@ export function normalizeScoreResponse(score: ScoreInput): ScoreResponse {
     typeof raw.score !== 'number' ||
     !VERDICTS.includes(raw.verdict as ScoreResponse['verdict']) ||
     raw.cloud_base === undefined ||
+    typeof raw.peak_name !== 'string' ||
+    typeof raw.peak_altitude !== 'number' ||
     typeof raw.conditions !== 'object' ||
     raw.conditions === null
   ) {

@@ -120,6 +120,8 @@ describe('mockData/score', () => {
     expect(() => bad({ verdict: 'unknown' })).toThrow('Réponse score invalide');
     expect(() => bad({ cloud_base: undefined })).toThrow('Réponse score invalide');
     expect(() => bad({ conditions: undefined })).toThrow('Réponse score invalide');
+    expect(() => bad({ peak_name: undefined })).toThrow('Réponse score invalide');
+    expect(() => bad({ peak_altitude: undefined })).toThrow('Réponse score invalide');
     expect(() => bad({})).not.toThrow();
   });
 });
