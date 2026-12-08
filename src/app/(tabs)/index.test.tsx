@@ -48,6 +48,8 @@ jest.mock('@/utils/i18n', () => ({
       'home.rateLimitTitle': 'Trop de demandes',
       'home.rateLimitMessage': 'Attends un instant avant de réessayer.',
       'home.offlineBanner': 'Données de %{time} · connexion requise pour actualiser',
+      'home.weatherUnavailableTitle': 'Prévision indisponible',
+      'home.weatherUnavailableMessage': 'Les données météo sont incomplètes pour le moment.',
       'home.offlineNoCacheTitle': 'Données non disponibles',
       'home.offlineNoCacheMessage': 'Connexion requise pour voir une prévision fraîche.',
       'common.networkHint': 'Vérifie ta connexion et réessaie.',
@@ -101,7 +103,7 @@ jest.mock('@/utils/i18n', () => ({
       'score.high': 'Élevée',
       'score.medium': 'Moyenne',
       'score.low': 'Faible',
-      'score.context.high.favorable_window': 'Conditions favorables : la couche est bien placée pour une mer de nuage.',
+      'score.context.high.summit_emerges': 'Le sommet dépasse la couche d\'environ 200 m.',
       'paywall.quotaCounterNone': 'Quota épuisé',
       'paywall.quotaTitle': 'Quota atteint',
       'paywall.quotaSubtitle': 'Vous avez atteint votre limite quotidienne.',
@@ -274,8 +276,8 @@ const MOCK_SCORE_DATA: ScoreResponse = {
   peak_region: 'Massif du Mont-Blanc',
   peak_slug: 'mont-blanc',
   label: 'Élevée',
-  context_code: 'score.context.high.favorable_window',
-  context_message: 'Conditions favorables : la couche est bien placée pour une mer de nuage.',
+  context_code: 'score.context.high.summit_emerges',
+  context_message: 'Le sommet dépasse la couche d\'environ 200 m.',
   optimal_window_start: '06:40',
   optimal_window_end: '08:15',
   sunrise: '07:02',
@@ -468,7 +470,7 @@ describe('HomeScreen', () => {
 
     render(<HomeScreen />);
     expect(screen.getByTestId('score-card')).toBeTruthy();
-    expect(screen.getByText('Conditions favorables : la couche est bien placée pour une mer de nuage.')).toBeTruthy();
+    expect(screen.getByText("Le sommet dépasse la couche d'environ 200 m.")).toBeTruthy();
     expect(screen.getByTestId('week-strip')).toBeTruthy();
     expect(screen.getByText('Activer une alerte')).toBeTruthy();
   });
@@ -651,7 +653,7 @@ describe('HomeScreen', () => {
     mockUseWeekData.mockImplementation(() => currentState);
 
     const { rerender } = render(<HomeScreen />);
-    expect(screen.getByText('Conditions favorables : la couche est bien placée pour une mer de nuage.')).toBeTruthy();
+    expect(screen.getByText("Le sommet dépasse la couche d'environ 200 m.")).toBeTruthy();
 
     // Refresh du même sommet — les données sont conservées pendant le fetch
     currentState = { data: existingData, loading: true, error: null };
@@ -1736,6 +1738,78 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('quota-open-paywall-button')).toBeNull();
     expect(screen.queryByTestId('secondary-action-btn')).toBeNull();
     expect(screen.queryByText('Rechercher un sommet')).toBeNull();
+  });
+
+  it('affiche un « — » pour une cellule indisponible, sans score ni faux 0 %', () => {
+    mockUseSelectedPeak.mockReturnValue({
+      selectedPeak: DEFAULT_PEAK,
+      selectedDate: '2026-03-24',
+      selectedHour: 6,
+      setSelectedPeak: jest.fn(),
+      setSelectedDate: mockSetSelectedDate,
+      setSelectedHour: mockSetSelectedHour,
+    });
+    mockUseWeekData.mockReturnValue({
+      data: {
+        byDate: {
+          '2026-03-24': {
+            6: {
+              available: false,
+              score: null,
+              reason_code: 'score.unavailable.weather_incomplete',
+              missing_field: 'cloud_cover_low',
+            },
+            8: { ...MOCK_SCORE_DATA, score: 40, verdict: 'medium' },
+          },
+        },
+        bestByDate: { '2026-03-24': { score: 40, verdict: 'medium', hour: 8 } },
+      },
+      loading: false,
+      error: null,
+      quotaExceeded: false,
+      rateLimited: false,
+      fromCache: false,
+      isOffline: false,
+      cachedAt: null,
+      refresh: jest.fn(),
+    });
+
+    render(<HomeScreen />);
+
+    expect(screen.getByTestId('score-unavailable-dash')).toBeTruthy();
+    expect(screen.queryByText('%')).toBeNull();
+    expect(screen.queryByText('Impossible de charger la prévision')).toBeNull();
+    expect(screen.queryByTestId('cloud-layer-viz-sunny')).toBeNull();
+  });
+
+  it('affiche ErrorState avec réessayer sur WEATHER_UNAVAILABLE (503) sans score', () => {
+    const refresh = jest.fn();
+    mockUseSelectedPeak.mockReturnValue({
+      selectedPeak: DEFAULT_PEAK,
+      selectedDate: '2026-03-24',
+      selectedHour: 6,
+      setSelectedPeak: jest.fn(),
+      setSelectedDate: mockSetSelectedDate,
+      setSelectedHour: mockSetSelectedHour,
+    });
+    mockUseWeekData.mockReturnValue({
+      data: null,
+      loading: false,
+      error: 'WEATHER_UNAVAILABLE',
+      quotaExceeded: false,
+      rateLimited: false,
+      fromCache: false,
+      isOffline: false,
+      cachedAt: null,
+      refresh,
+    });
+
+    render(<HomeScreen />);
+
+    expect(screen.getByText('Prévision indisponible')).toBeTruthy();
+    expect(screen.queryByTestId('score-card')).toBeNull();
+    fireEvent.press(screen.getByTestId('weather-unavailable-retry-button'));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('déclenche refresh() via pull-to-refresh', () => {

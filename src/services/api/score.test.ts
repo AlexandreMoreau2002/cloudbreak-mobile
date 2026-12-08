@@ -8,7 +8,7 @@ jest.mock('@/utils/i18n', () => ({
       'score.label.medium': 'Moyenne',
       'score.label.low': 'Faible',
       'score.label.none': 'Pas de nuages',
-      'score.context.high.stable_window': `Conditions favorables : la base nuageuse reste sous le sommet de ${params?.cloud_base_gap_m} m.`,
+      'score.context.high.summit_emerges': `Le sommet dépasse la couche d'environ ${params?.margin_m} m.`,
     };
     return map[key] ?? key;
   },
@@ -228,8 +228,8 @@ describe('api/score', () => {
       peak_altitude: 2257,
       peak_region: 'Massif de Belledonne',
       peak_slug: 'croix-de-chamrousse',
-      context_code: 'score.context.high.stable_window',
-      context_params: { cloud_base_gap_m: 1057 },
+      context_code: 'score.context.high.summit_emerges',
+      context_params: { layer_top_m: 2057, margin_m: 200 },
       optimal_window_start: '06:40',
       optimal_window_end: '08:15',
       sunrise: '07:02',
@@ -270,8 +270,8 @@ describe('api/score', () => {
       label_code: 'score.label.high',
       peak_slug: 'croix-de-chamrousse',
       peak_region: 'Massif de Belledonne',
-      context_message: 'Conditions favorables : la base nuageuse reste sous le sommet de 1057 m.',
-      context_code: 'score.context.high.stable_window',
+      context_message: "Le sommet dépasse la couche d'environ 200 m.",
+      context_code: 'score.context.high.summit_emerges',
       optimal_window_start: '06:40',
       optimal_window_end: '08:15',
       sunrise: '07:02',
@@ -327,67 +327,86 @@ describe('api/score', () => {
     expect(result.cloud_layer_viz?.pressure_levels).toEqual([]);
   });
 
-  it('applique les valeurs par defaut quand le payload est incomplet', async () => {
+  it('rejette un payload score sans score ni verdict au lieu de fabriquer un faux 0 %', async () => {
     mockApiFetch.mockResolvedValueOnce({
-      score: 0,
       cloud_base: 0,
       peak_name: 'Sommet inconnu',
       peak_altitude: 0,
       peak_region: null,
     });
 
-    const result = await fetchScore('token-123', 'peak-unknown', '2026-03-23');
+    await expect(fetchScore('token-123', 'peak-unknown', '2026-03-23')).rejects.toThrow('Réponse score invalide');
+  });
 
-    expect(result).toMatchObject({
+  it('rejette un payload vide', async () => {
+    mockApiFetch.mockResolvedValueOnce({});
+
+    await expect(fetchScore('token-123', 'peak-unknown', '2026-03-23')).rejects.toThrow('Réponse score invalide');
+  });
+
+  it('rejette un payload dont cloud_base est absent (null est le seul « aucun niveau »)', async () => {
+    mockApiFetch.mockResolvedValueOnce({
+      score: 40,
+      verdict: 'medium',
+      peak_name: 'Test',
+      peak_altitude: 1500,
+      conditions: { cloud_base_score: 0.5, humidity_score: 0.5, wind_score: 0.5, inversion_score: 0.5 },
+    });
+
+    await expect(fetchScore('token-123', 'peak-test', '2026-03-23')).rejects.toThrow('Réponse score invalide');
+  });
+
+  it('conserve cloud_base null (aucun niveau saturé) sans le transformer en valeur', async () => {
+    mockApiFetch.mockResolvedValueOnce({
+      score: 0,
       verdict: 'none',
-      label: 'Pas de nuages',
-      label_code: null,
-      conditions: {
-        cloud_base_score: 0,
-        humidity_score: 0,
-        wind_score: 0,
-        inversion_score: 0,
-        pressure_score: 0,
-        cloud_base_m: null,
-        humidity: null,
-        wind_speed: null,
-        inversion_delta: null,
-        inversion_present: null,
-        pressure_hpa: null,
-      },
-      cloud_layer_viz: null,
+      context_code: 'score.context.none.clear_sky',
+      cloud_base: null,
+      peak_name: 'Test',
+      peak_altitude: 1500,
+      conditions: { cloud_base_score: 0, humidity_score: 0.2, wind_score: 0.5, inversion_score: 0, cloud_base_m: null },
+      cloud_layer_viz: { summit_altitude: 1500, cloud_base: null, pressure_levels: [] },
+    });
+
+    const result = await fetchScore('token-123', 'peak-test', '2026-03-23');
+
+    expect(result.cloud_base).toBeNull();
+    expect(result.cloud_layer_viz?.cloud_base).toBeNull();
+    expect(result.conditions.cloud_base_m).toBeNull();
+  });
+
+  it('propage le 503 WEATHER_UNAVAILABLE de /score sans fabriquer de score', async () => {
+    const error = Object.assign(new Error('Données météo incomplètes'), { code: 'WEATHER_UNAVAILABLE' });
+    mockApiFetch.mockRejectedValueOnce(error);
+
+    await expect(fetchScore('token-123', 'peak-test', '2026-03-23')).rejects.toMatchObject({
+      code: 'WEATHER_UNAVAILABLE',
     });
   });
 
-  it('applique les valeurs par defaut quand le payload est vide', async () => {
-    mockApiFetch.mockResolvedValueOnce({});
+  it('conserve une cellule horaire indisponible et l\'ignore dans le meilleur créneau', async () => {
+    const payload = makeWeekPayload() as { by_date: Record<string, Record<number, unknown>> };
+    const unavailable = {
+      available: false,
+      score: null,
+      reason_code: 'score.unavailable.weather_incomplete',
+      missing_field: 'cloud_cover_low',
+    };
+    payload.by_date['2026-03-23'][6] = unavailable;
+    payload.by_date['2026-03-23'][8] = { ...MOCK_SCORE_HIGH, score: 30 };
+    for (const hour of [10, 12, 14, 16, 18, 20, 22]) {
+      payload.by_date['2026-03-23'][hour] = unavailable;
+    }
+    payload.by_date['2026-03-24'] = Object.fromEntries(WEEK_HOURS.map((hour) => [hour, unavailable]));
+    mockApiFetch.mockResolvedValueOnce(payload);
 
-    const result = await fetchScore('token-123', 'peak-unknown', '2026-03-23');
+    const result = await fetchWeekScores('token-123', 'peak-1', '2026-03-23');
 
-    expect(result).toMatchObject({
-      score: 0,
-      verdict: 'none',
-      label: 'Pas de nuages',
-      label_code: null,
-      cloud_base: 0,
-      peak_name: '',
-      peak_altitude: 0,
-      peak_region: null,
-      conditions: {
-        cloud_base_score: 0,
-        humidity_score: 0,
-        wind_score: 0,
-        inversion_score: 0,
-        pressure_score: 0,
-        cloud_base_m: null,
-        humidity: null,
-        wind_speed: null,
-        inversion_delta: null,
-        inversion_present: null,
-        pressure_hpa: null,
-      },
-      cloud_layer_viz: null,
-    });
+    expect(result.byDate['2026-03-23'][6]).toEqual(unavailable);
+    expect(result.byDate['2026-03-23'][8]).toMatchObject({ score: 30 });
+    expect(result.bestByDate['2026-03-23']).toMatchObject({ score: 30, hour: 8 });
+    // Un jour entier indisponible n'a pas de meilleur créneau (jamais 0 %).
+    expect(result.bestByDate['2026-03-24']).toBeUndefined();
   });
 
   it('log le fetch mock en mode debug', async () => {

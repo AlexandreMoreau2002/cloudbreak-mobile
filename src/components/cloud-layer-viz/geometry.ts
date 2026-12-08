@@ -7,7 +7,13 @@ export function formatMeters(value: number): string {
   return new Intl.NumberFormat('fr-FR').format(Math.round(value));
 }
 
+/**
+ * Écart sommet - base nuageuse. `cloud_base` null (aucun niveau saturé) n'est pas une
+ * hauteur inconnue à inventer : on le représente comme une couche au niveau du sommet
+ * (écart 0), sans afficher de valeur chiffrée.
+ */
 export function getGap(viz: ScoreCloudLayerViz): number {
+  if (viz.cloud_base === null) return 0;
   return viz.summit_altitude - viz.cloud_base;
 }
 

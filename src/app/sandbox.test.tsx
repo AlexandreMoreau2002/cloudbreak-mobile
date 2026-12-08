@@ -77,7 +77,7 @@ describe('SandboxScreen', () => {
       4,
       expect.objectContaining({
         isSunny: true,
-        viz: { summit_altitude: 476, cloud_base: 5000, pressure_levels: [] },
+        viz: { summit_altitude: 476, cloud_base: null, pressure_levels: [] },
       }),
     );
 

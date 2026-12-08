@@ -63,4 +63,8 @@ describe('cloud-layer-viz/geometry', () => {
     expect(mountain.mainHeight).toBeGreaterThan(48);
     expect(mountain.leftOffset).toBe(26);
   });
+
+  it('traite cloud_base null (aucun niveau saturé) comme une couche au niveau du sommet', () => {
+    expect(getGap({ ...viz, cloud_base: null })).toBe(0);
+  });
 });

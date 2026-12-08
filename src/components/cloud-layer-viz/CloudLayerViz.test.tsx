@@ -70,7 +70,7 @@ describe('CloudLayerViz', () => {
   it('affiche le mode sunny quand isSunny est true', () => {
     render(
       <CloudLayerViz
-        viz={{ summit_altitude: 476, cloud_base: 5000, pressure_levels: [] }}
+        viz={{ summit_altitude: 476, cloud_base: null, pressure_levels: [] }}
         isSunny
       />,
     );
@@ -81,7 +81,7 @@ describe('CloudLayerViz', () => {
   it('affiche aussi le label de variante en mode sunny detaille', () => {
     render(
       <CloudLayerViz
-        viz={{ summit_altitude: 476, cloud_base: 5000, pressure_levels: [] }}
+        viz={{ summit_altitude: 476, cloud_base: null, pressure_levels: [] }}
         isSunny
         variant="ridge"
         showVariantLabel
@@ -94,7 +94,7 @@ describe('CloudLayerViz', () => {
   it('affiche le mode sunny compact sans texte', () => {
     render(
       <CloudLayerViz
-        viz={{ summit_altitude: 476, cloud_base: 5000, pressure_levels: [] }}
+        viz={{ summit_altitude: 476, cloud_base: null, pressure_levels: [] }}
         isSunny
         compact
       />,

@@ -78,7 +78,7 @@ export function ScoreDetails({ score }: ScoreDetailsProps) {
 
       <Text style={styles.sectionTitle}>{i18n.t('home.conditionsTitle')}</Text>
       <View style={styles.badgesGrid}>
-        <ConditionBadge label={i18n.t('home.cloudBase')} value={`${score.cloud_base} m`} />
+        <ConditionBadge label={i18n.t('home.cloudBase')} value={score.cloud_base === null ? '—' : `${score.cloud_base} m`} />
         <ConditionBadge label={i18n.t('home.humidity')} value={formatHumidity(score)} />
         <ConditionBadge label={i18n.t('home.wind')} value={formatWind(score)} />
         <ConditionBadge label={i18n.t('home.inversion')} value={formatInversion(score)} />

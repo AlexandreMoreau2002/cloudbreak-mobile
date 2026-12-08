@@ -7,8 +7,10 @@
 import { addDays } from '@/utils/dateUtils';
 import { MOCK_API, DEBUG } from '@/constants/devConfig';
 import { apiFetch, _delay } from '@/services/fetchService';
-import type { ScoreResponse } from '@/services/mockData/types';
+import { isUnavailableCell } from '@/services/mockData/types';
+import type { ScoreResponse, WeekScoreCell } from '@/services/mockData/types';
 import { getMockScore, normalizeScoreResponse } from '@/services/mockData/score';
+import type { ScoreInput } from '@/services/mockData/score';
 
 const WEEK_DAYS = 7;
 const WEEK_HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
@@ -17,7 +19,7 @@ type DayScore = { score: number; verdict: string; hour: number };
 type WeekScores = Record<string, DayScore>;
 
 export type WeekScoreData = {
-  byDate: Record<string, Record<number, ScoreResponse>>;
+  byDate: Record<string, Record<number, WeekScoreCell>>;
   bestByDate: WeekScores;
 };
 
@@ -30,6 +32,8 @@ function computeBestByDate(byDate: WeekScoreData['byDate']): WeekScores {
   for (const [date, scoresByHour] of Object.entries(byDate)) {
     let best: DayScore | null = null;
     for (const [hourValue, score] of Object.entries(scoresByHour)) {
+      // Une heure indisponible n'est ni un 0 % ni un candidat : on l'ignore.
+      if (isUnavailableCell(score)) continue;
       const hour = Number(hourValue);
       const candidate: DayScore = { score: score.score, verdict: score.verdict, hour };
       if (
@@ -43,6 +47,20 @@ function computeBestByDate(byDate: WeekScoreData['byDate']): WeekScores {
     if (best) bestByDate[date] = best;
   }
   return bestByDate;
+}
+
+function normalizeWeekCell(raw: object): WeekScoreCell {
+  const cell = raw as Partial<WeekScoreCell> & { missing_field?: unknown; reason_code?: unknown };
+  if (cell.available === false) {
+    return {
+      available: false,
+      score: null,
+      reason_code:
+        typeof cell.reason_code === 'string' ? cell.reason_code : 'score.unavailable.weather_incomplete',
+      missing_field: typeof cell.missing_field === 'string' ? cell.missing_field : '',
+    };
+  }
+  return normalizeScoreResponse(raw as ScoreInput);
 }
 
 function normalizeWeekPayload(payload: WeekScorePayload, startDate: string): WeekScoreData {
@@ -65,7 +83,7 @@ function normalizeWeekPayload(payload: WeekScorePayload, startDate: string): Wee
       throw new Error('Réponse hebdomadaire incomplète');
     }
 
-    const normalizedDay: Record<number, ScoreResponse> = {};
+    const normalizedDay: Record<number, WeekScoreCell> = {};
     const sourceHours = sourceDay as Record<string, unknown>;
     if (Object.keys(sourceHours).some((hour) => !WEEK_HOURS.includes(Number(hour) as (typeof WEEK_HOURS)[number]))) {
       throw new Error('Réponse hebdomadaire invalide');
@@ -78,7 +96,7 @@ function normalizeWeekPayload(payload: WeekScorePayload, startDate: string): Wee
       if (typeof rawScore !== 'object' || rawScore === null || Array.isArray(rawScore)) {
         throw new Error('Réponse hebdomadaire incomplète');
       }
-      normalizedDay[hour] = normalizeScoreResponse(rawScore as Partial<ScoreResponse>);
+      normalizedDay[hour] = normalizeWeekCell(rawScore);
     }
     byDate[date] = normalizedDay;
   }
@@ -97,7 +115,7 @@ export async function fetchScore(
     await _delay(400);
     return normalizeScoreResponse(getMockScore(peak_id));
   }
-  const response = await apiFetch<Partial<ScoreResponse>>('/api/v1/score', token, {
+  const response = await apiFetch<ScoreInput>('/api/v1/score', token, {
     peak_id,
     date,
     hour: String(hour),

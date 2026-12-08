@@ -50,13 +50,30 @@ function translateContext(
   return null;
 }
 
-function buildConditions(conditions: Partial<ScoreConditions>): ScoreConditions {
+type RequiredConditionKeys = 'cloud_base_score' | 'humidity_score' | 'wind_score' | 'inversion_score';
+type RequiredScoreKeys = 'score' | 'verdict' | 'cloud_base' | 'peak_name' | 'peak_altitude';
+
+type ScoreConditionsInput = Partial<ScoreConditions> & Pick<ScoreConditions, RequiredConditionKeys>;
+
+/**
+ * Charge utile d'un score calculé. Les champs du cœur du contrat sont obligatoires :
+ * aucun défaut n'est inventé (un score absent ne devient jamais un 0 %, une base
+ * nuageuse absente reste `null`).
+ */
+export type ScoreInput = Pick<ScoreResponse, RequiredScoreKeys> &
+  Partial<Omit<ScoreResponse, RequiredScoreKeys | 'conditions'>> & {
+    conditions: ScoreConditionsInput;
+  };
+
+const VERDICTS: readonly ScoreResponse['verdict'][] = ['none', 'high', 'medium', 'low'];
+
+function buildConditions(conditions: ScoreConditionsInput): ScoreConditions {
   return {
-    cloud_base_score: conditions.cloud_base_score ?? 0,
-    humidity_score: conditions.humidity_score ?? 0,
-    wind_score: conditions.wind_score ?? 0,
-    inversion_score: conditions.inversion_score ?? 0,
-    pressure_score: conditions.pressure_score ?? 0,
+    cloud_base_score: conditions.cloud_base_score,
+    humidity_score: conditions.humidity_score,
+    wind_score: conditions.wind_score,
+    inversion_score: conditions.inversion_score,
+    pressure_score: conditions.pressure_score,
     cloud_base_m: conditions.cloud_base_m ?? null,
     humidity: conditions.humidity ?? conditions.humidity_pct ?? null,
     humidity_pct: conditions.humidity_pct ?? conditions.humidity ?? null,
@@ -68,6 +85,8 @@ function buildConditions(conditions: Partial<ScoreConditions>): ScoreConditions 
     inversion_detected: conditions.inversion_detected ?? conditions.inversion_present ?? null,
     pressure_hpa: conditions.pressure_hpa ?? null,
     cloud_cover_low_pct: conditions.cloud_cover_low_pct ?? null,
+    layer_top_m: conditions.layer_top_m ?? null,
+    valley_inversion_c: conditions.valley_inversion_c ?? null,
   };
 }
 
@@ -83,17 +102,29 @@ function normalizePressureLevels(
   }));
 }
 
-export function normalizeScoreResponse(score: Partial<ScoreResponse>): ScoreResponse {
-  const verdict = score.verdict ?? 'none';
+export function normalizeScoreResponse(score: ScoreInput): ScoreResponse {
+  const raw = score as Partial<ScoreResponse>;
+  if (
+    typeof raw.score !== 'number' ||
+    !VERDICTS.includes(raw.verdict as ScoreResponse['verdict']) ||
+    raw.cloud_base === undefined ||
+    typeof raw.peak_name !== 'string' ||
+    typeof raw.peak_altitude !== 'number' ||
+    typeof raw.conditions !== 'object' ||
+    raw.conditions === null
+  ) {
+    throw new Error('Réponse score invalide');
+  }
+  const verdict = score.verdict;
 
   return {
-    score: score.score ?? 0,
+    score: score.score,
     verdict,
     label: translateLabel(score, verdict),
     label_code: score.label_code ?? null,
-    cloud_base: score.cloud_base ?? 0,
-    peak_name: score.peak_name ?? '',
-    peak_altitude: score.peak_altitude ?? 0,
+    cloud_base: score.cloud_base,
+    peak_name: score.peak_name,
+    peak_altitude: score.peak_altitude,
     peak_region: score.peak_region ?? null,
     peak_slug: score.peak_slug ?? null,
     prediction_id: score.prediction_id ?? null,
@@ -104,7 +135,7 @@ export function normalizeScoreResponse(score: Partial<ScoreResponse>): ScoreResp
     optimal_window_end: score.optimal_window_end ?? null,
     sunrise: score.sunrise ?? null,
     stability_hours: score.stability_hours ?? null,
-    conditions: buildConditions(score.conditions ?? {}),
+    conditions: buildConditions(score.conditions),
     cloud_layer_viz: score.cloud_layer_viz
       ? {
           summit_altitude: score.cloud_layer_viz.summit_altitude,
@@ -125,7 +156,7 @@ export function localizeScoreResponse(score: ScoreResponse): ScoreResponse {
 
 function buildCloudLayerViz(
   summit_altitude: number,
-  cloud_base: number,
+  cloud_base: number | null,
   pressure_levels: ScoreCloudLayerViz['pressure_levels'],
 ): ScoreCloudLayerViz {
   return {
@@ -147,6 +178,8 @@ export const MOCK_SCORE_HIGH: ScoreResponse = normalizeScoreResponse({
   peak_slug: 'croix-de-chamrousse',
   prediction_id: 'mock-prediction-high',
   context_message: null,
+  context_code: 'score.context.high.summit_emerges',
+  context_params: { layer_top_m: 2057, margin_m: 200 },
   optimal_window_start: '06:40',
   optimal_window_end: '08:15',
   sunrise: '07:02',
@@ -163,6 +196,8 @@ export const MOCK_SCORE_HIGH: ScoreResponse = normalizeScoreResponse({
     inversion_delta: 4.8,
     inversion_present: true,
     pressure_hpa: 1028,
+    layer_top_m: 2057,
+    valley_inversion_c: 4.8,
   },
   cloud_layer_viz: buildCloudLayerViz(2257, 1200, [
     { pressure_hpa: 925, altitude_m: 730, relative_humidity: 92, temperature_c: 8.3 },

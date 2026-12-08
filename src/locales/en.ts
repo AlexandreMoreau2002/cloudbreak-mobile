@@ -8,6 +8,7 @@ export default {
   score: {
     none: 'No clouds',
     sunny: 'Clear',
+    overcast: 'Overcast',
     high: 'High',
     medium: 'Moderate',
     low: 'Low',
@@ -19,17 +20,17 @@ export default {
     },
     context: {
       none: {
-        cloud_base_above_summit: 'No clouds today: clear skies, enjoy the sunshine.',
-        low_cloud_cover: 'No clouds today: skies are too clear to form a credible low cloud layer.',
+        clear_sky: 'No clouds today: clear skies, enjoy the sunshine.',
+        overcast_summit: 'No sea of clouds today: the cloud layer is at or above the summit.',
       },
       high: {
-        stable_window: 'Favorable conditions: the cloud base stays %{cloud_base_gap_m} m below the summit.',
-        favorable_window: 'Favorable conditions: the layer is well placed for a sea of clouds.',
+        summit_emerges: 'The summit rises about %{margin_m} m above the layer.',
       },
       medium: {
         no_inversion: 'Borderline scenario: the inversion is still too weak to lock the layer.',
         cloud_base_close: 'Borderline scenario: the cloud base stays %{cloud_base_gap_m} m below the summit.',
         wind_fragile: 'Borderline scenario: the wind still makes the layer fragile.',
+        ground_fog: 'Fog in the valley, thickness unknown.',
         borderline_window: 'Borderline scenario: a sea of clouds is still possible, but fragile.',
       },
       low: {
@@ -65,6 +66,8 @@ export default {
     retry: 'Retry',
     serviceUnavailable: 'Service temporarily unavailable',
     errorGeneric: 'Unable to load forecast',
+    weatherUnavailableTitle: 'Forecast unavailable',
+    weatherUnavailableMessage: 'Weather data is incomplete right now. Try again in a moment.',
     quotaUpgrade: 'Upgrade to Cloudbreak Pro for unlimited summits.',
     discoverPro: 'Discover Cloudbreak Pro',
     notNow: 'Not now',

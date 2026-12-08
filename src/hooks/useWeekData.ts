@@ -8,7 +8,7 @@
  * Comportement :
  * - Changement de sommet → reset immédiat (pas de score obsolète affiché)
  * - Même sommet, refresh → garde les données le temps du re-fetch
- * - Cache AsyncStorage 3h (bypass si MOCK_API)
+ * - Cache AsyncStorage 3h (10 min si une cellule est indisponible ; bypass si MOCK_API)
  * - Tie-break : 06h > 08h > 16h > 14h > 10h > 12h > 18h > 20h > 22h
  */
 import NetInfo from '@react-native-community/netinfo';
@@ -20,16 +20,22 @@ import { DEBUG, MOCK_API } from '@/constants/devConfig';
 import { addDays, getTodayISO } from '@/utils/dateUtils';
 import { isApiErrorCode } from '@/services/fetchService';
 import { debugDataRefresh } from '@/services/dataRefreshDebug';
-import type { ScoreResponse } from '@/services/mockData/types';
+import { isUnavailableCell } from '@/services/mockData/types';
+import type { WeekScoreCell } from '@/services/mockData/types';
 import type { DayScore, WeekScores } from '@/hooks/useWeekScores';
 
 export type WeekData = {
-  byDate: Record<string, Record<number, ScoreResponse>>;
+  byDate: Record<string, Record<number, WeekScoreCell>>;
   bestByDate: WeekScores;
 };
 
-const CACHE_VERSION = 'v5';
+// v7 (contrat 11.4 : codes high/medium, conditions) ; v6 : contrat 11.1 (cloud_base nullable, cellules indisponibles) — les anciennes entrées
+// contiennent la sentinelle cloud_base = 5000 et des faux 0 %.
+const CACHE_VERSION = 'v7';
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3h
+// Une semaine avec au moins une cellule indisponible expire vite : la donnée manquante
+// revient en général au prochain rafraîchissement du fournisseur (cache serveur 10 min).
+const UNAVAILABLE_CACHE_TTL_MS = 10 * 60 * 1000;
 const WEEK_DAYS = 7;
 const WEEK_HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
 const TIEBREAKER: Record<number, number> = { 6: 0, 8: 1, 16: 2, 14: 3, 10: 4, 12: 5, 18: 6, 20: 7, 22: 8 };
@@ -39,7 +45,7 @@ function weekCacheKey(peakId: string, today: string): string {
 }
 
 function isCompleteWeek(
-  byDate: Record<string, Record<number, ScoreResponse>>,
+  byDate: Record<string, Record<number, WeekScoreCell>>,
   startDate: string,
 ): boolean {
   return Array.from({ length: WEEK_DAYS }, (_, index) => addDays(startDate, index)).every((date) => {
@@ -48,13 +54,19 @@ function isCompleteWeek(
   });
 }
 
+function hasUnavailableCell(byDate: Record<string, Record<number, WeekScoreCell>>): boolean {
+  return Object.values(byDate).some((hours) => Object.values(hours).some((cell) => isUnavailableCell(cell)));
+}
+
 function computeBestByDate(
-  byDate: Record<string, Record<number, ScoreResponse>>,
+  byDate: Record<string, Record<number, WeekScoreCell>>,
 ): WeekScores {
   const best: WeekScores = {};
   for (const [date, hours] of Object.entries(byDate)) {
     let bestDay: DayScore | null = null;
     for (const [hourStr, score] of Object.entries(hours)) {
+      // Heure indisponible : ignorée par le meilleur créneau, jamais comptée comme 0 %.
+      if (isUnavailableCell(score)) continue;
       const hour = Number(hourStr);
       const candidate: DayScore = { score: score.score, verdict: score.verdict, hour };
       if (!bestDay) {
@@ -139,11 +151,11 @@ export function useWeekData(
         const raw = await AsyncStorage.getItem(cacheK);
         if (raw) {
           const { byDate, cachedAt } = JSON.parse(raw) as {
-            byDate: Record<string, Record<number, ScoreResponse>>;
+            byDate: Record<string, Record<number, WeekScoreCell>>;
             cachedAt: number;
           };
           const cacheValid =
-            Date.now() - cachedAt < CACHE_TTL_MS &&
+            Date.now() - cachedAt < (hasUnavailableCell(byDate) ? UNAVAILABLE_CACHE_TTL_MS : CACHE_TTL_MS) &&
             isCompleteWeek(byDate, today);
           if (cacheValid) {
             if (DEBUG) console.debug('[useWeekData] cache', { key: cacheK, hit: true, age: Date.now() - cachedAt });
@@ -219,6 +231,8 @@ export function useWeekData(
         setQuotaExceeded(false);
         setRateLimited(true);
         setError('RATE_LIMIT_EXCEEDED');
+      } else if (isApiErrorCode(cause, 'WEATHER_UNAVAILABLE')) {
+        if (!hasValidCache) setError('WEATHER_UNAVAILABLE');
       } else if (!hasValidCache) {
         const message = cause instanceof Error ? cause.message : '';
         setError(message.toLowerCase().includes('unavailable') ? 'Service momentanément indisponible' : 'Erreur de chargement');

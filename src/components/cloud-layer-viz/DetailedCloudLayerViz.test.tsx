@@ -41,7 +41,7 @@ describe('cloud-layer-viz/DetailedCloudLayerViz', () => {
   it('rend la vue sunny avec label de variante', () => {
     render(
       <DetailedCloudLayerViz
-        viz={{ summit_altitude: 476, cloud_base: 5000, pressure_levels: [] }}
+        viz={{ summit_altitude: 476, cloud_base: null, pressure_levels: [] }}
         isDark={false}
         isSunny
         variant="ridge"
@@ -50,5 +50,10 @@ describe('cloud-layer-viz/DetailedCloudLayerViz', () => {
     );
     expect(screen.getByText('Dégagé')).toBeTruthy();
     expect(screen.getByText('Variant B')).toBeTruthy();
+  });
+
+  it('affiche un tiret pour la base nuageuse quand cloud_base est null', () => {
+    render(<DetailedCloudLayerViz viz={{ ...viz, cloud_base: null }} isDark={false} />);
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
 });
