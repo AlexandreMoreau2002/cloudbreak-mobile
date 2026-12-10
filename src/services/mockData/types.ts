@@ -61,6 +61,9 @@ export interface ScoreCloudLayerViz {
   pressure_levels: ScoreCloudLayerPoint[];
 }
 
+/** Fiabilité annoncée par le serveur selon l'horizon (story 12.6). */
+export type ForecastReliability = 'full' | 'trend';
+
 export interface ScoreResponse {
   /** Cellule calculée. Absent des anciens mocks : seul `false` marque une cellule indisponible. */
   available?: true;
@@ -82,6 +85,10 @@ export interface ScoreResponse {
   optimal_window_end?: string | null;
   sunrise?: string | null;
   stability_hours?: number | null;
+  /** Jours calendaires (Paris) depuis aujourd'hui ; null si le backend ne l'envoie pas (story 12.6). */
+  horizon_days?: number | null;
+  /** `trend` au-delà de J+2 : le verdict reste, l'app avertit ; null = pas d'information. */
+  forecast_reliability?: ForecastReliability | null;
   conditions: ScoreConditions;
   cloud_layer_viz?: ScoreCloudLayerViz | null;
 }
@@ -98,6 +105,14 @@ export type WeekScoreCell = ScoreResponse | UnavailableScoreCell;
 
 export function isUnavailableCell(cell: WeekScoreCell | null | undefined): cell is UnavailableScoreCell {
   return cell != null && cell.available === false;
+}
+
+/**
+ * Cellule calculée annoncée comme simple tendance (au-delà de J+2). Sans information du serveur
+ * (ancien backend, ancien cache), aucun avertissement : c'est le serveur qui fixe la limite.
+ */
+export function isTrendForecast(cell: WeekScoreCell | null | undefined): boolean {
+  return cell != null && !isUnavailableCell(cell) && cell.forecast_reliability === 'trend';
 }
 
 export interface MockUser {

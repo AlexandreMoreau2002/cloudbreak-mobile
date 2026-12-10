@@ -3,7 +3,9 @@ import type {
   MockUser,
   Peak,
   ScoreResponse,
+  UnavailableScoreCell,
 } from '@/services/mockData/types';
+import { isTrendForecast } from '@/services/mockData/types';
 
 describe('mockData/types', () => {
   it('permet de typer un Peak complet', () => {
@@ -34,6 +36,30 @@ describe('mockData/types', () => {
       },
     };
     expect(score.verdict).toBe('none');
+  });
+
+  it('isTrendForecast ne vaut vrai que pour un score disponible marqué « trend » (story 12.6)', () => {
+    const score: ScoreResponse = {
+      score: 70,
+      verdict: 'high',
+      cloud_base: 1500,
+      peak_name: 'Test',
+      peak_altitude: 2000,
+      conditions: { cloud_base_score: 0, humidity_score: 0, wind_score: 0, inversion_score: 0 },
+    };
+    const unavailable: UnavailableScoreCell = {
+      available: false,
+      score: null,
+      reason_code: 'score.unavailable.weather_incomplete',
+      missing_field: 'cloud_cover_low',
+    };
+
+    expect(isTrendForecast({ ...score, forecast_reliability: 'trend' })).toBe(true);
+    expect(isTrendForecast({ ...score, forecast_reliability: 'full' })).toBe(false);
+    expect(isTrendForecast(score)).toBe(false);
+    expect(isTrendForecast(unavailable)).toBe(false);
+    expect(isTrendForecast(null)).toBe(false);
+    expect(isTrendForecast(undefined)).toBe(false);
   });
 
   it('permet de typer les mocks user/subscription', () => {

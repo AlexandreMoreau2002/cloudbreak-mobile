@@ -9,6 +9,11 @@ export default {
     none: 'No clouds',
     sunny: 'Clear',
     overcast: 'Overcast',
+    trend: {
+      notice: 'Trend %{days} days out: the forecast will firm up closer to the day.',
+      noticeGeneric: 'Trend: the forecast will firm up closer to the day.',
+      dayA11y: 'Trend: %{score}%',
+    },
     high: 'High',
     medium: 'Moderate',
     low: 'Low',

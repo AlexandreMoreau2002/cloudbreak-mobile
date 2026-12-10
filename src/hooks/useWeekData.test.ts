@@ -59,7 +59,7 @@ function makeWeekData(score = MOCK_SCORE): WeekData {
   return {
     byDate,
     bestByDate: Object.fromEntries(
-      Object.keys(byDate).map((date) => [date, { score: score.score, verdict: score.verdict, hour: 6 }]),
+      Object.keys(byDate).map((date) => [date, { score: score.score, verdict: score.verdict, hour: 6, trend: false }]),
     ),
   };
 }
@@ -104,6 +104,24 @@ describe('useWeekData', () => {
     expect(result.current.data).toEqual(cachedData);
     expect(result.current.fromCache).toBe(true);
     expect(result.current.cachedAt).toBe(cachedAt);
+    expect(mockFetchWeekScores).not.toHaveBeenCalled();
+  });
+
+  it('garde le marqueur tendance des jours au-delà de J+2 depuis le cache (story 12.6)', async () => {
+    const cachedData = makeWeekData();
+    for (const [index, date] of Object.keys(cachedData.byDate).entries()) {
+      const reliability = index > 2 ? 'trend' : 'full';
+      for (const hour of HOURS) {
+        cachedData.byDate[date][hour] = { ...MOCK_SCORE, horizon_days: index, forecast_reliability: reliability };
+      }
+    }
+    mockAsyncStorage.getItem.mockResolvedValueOnce(JSON.stringify({ byDate: cachedData.byDate, cachedAt: Date.now() }));
+
+    const { result } = renderHook(() => useWeekData('peak-1', 'token'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.data?.bestByDate[addDays(TODAY, 2)]?.trend).toBe(false);
+    expect(result.current.data?.bestByDate[addDays(TODAY, 3)]?.trend).toBe(true);
     expect(mockFetchWeekScores).not.toHaveBeenCalled();
   });
 

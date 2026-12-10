@@ -16,9 +16,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Typography } from '@/constants/typography';
 import { Radius, Spacing } from '@/constants/spacing';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { TrendNotice } from '@/components/trend-notice';
 import { CloudLayerViz } from '@/components/cloud-layer-viz';
 import { isClearSky, isOvercastSummit } from '@/constants/scoreReasons';
-import { isUnavailableCell } from '@/services/mockData/types';
+import { isTrendForecast, isUnavailableCell } from '@/services/mockData/types';
 import type { ScoreResponse, WeekScoreCell } from '@/services/mockData/types';
 import type { CloudLayerVizVariant } from '@/components/cloud-layer-viz/types';
 
@@ -174,6 +175,8 @@ function AvailableScoreCard({
           />
         </View>
       </View>
+
+      {isTrendForecast(score) ? <TrendNotice days={score.horizon_days} /> : null}
 
       {onSelectHour ? (
         <HourChips

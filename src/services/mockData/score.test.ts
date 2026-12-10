@@ -5,6 +5,7 @@ import {
   MOCK_SCORE_MEDIUM,
   localizeScoreResponse,
   normalizeScoreResponse,
+  withMockHorizon,
 } from '@/services/mockData/score';
 
 function mockDefaultTranslate(key: string, params?: Record<string, string | number>): string {
@@ -102,6 +103,43 @@ describe('mockData/score', () => {
 
     expect(result.cloud_base).toBeNull();
     expect(result.cloud_layer_viz?.cloud_base).toBeNull();
+  });
+
+  it("conserve l'horizon et la fiabilité, et met null sur une valeur inconnue (story 12.6)", () => {
+    const base = { ...MOCK_SCORE_HIGH };
+    expect(normalizeScoreResponse({ ...base, horizon_days: 3, forecast_reliability: 'trend' })).toMatchObject({
+      horizon_days: 3,
+      forecast_reliability: 'trend',
+    });
+    const odd = normalizeScoreResponse({
+      ...base,
+      horizon_days: '3',
+      forecast_reliability: 'uncertain',
+    } as unknown as Parameters<typeof normalizeScoreResponse>[0]);
+    expect(odd.horizon_days).toBeNull();
+    expect(odd.forecast_reliability).toBeNull();
+  });
+
+  it('withMockHorizon applique la limite J+2 du serveur', () => {
+    const today = '2026-03-23';
+    expect(withMockHorizon(MOCK_SCORE_HIGH, '2026-03-23', today)).toMatchObject({
+      horizon_days: 0,
+      forecast_reliability: 'full',
+    });
+    expect(withMockHorizon(MOCK_SCORE_HIGH, '2026-03-25', today)).toMatchObject({
+      horizon_days: 2,
+      forecast_reliability: 'full',
+    });
+    expect(withMockHorizon(MOCK_SCORE_HIGH, '2026-03-26', today)).toMatchObject({
+      horizon_days: 3,
+      forecast_reliability: 'trend',
+      verdict: MOCK_SCORE_HIGH.verdict,
+      score: MOCK_SCORE_HIGH.score,
+    });
+  });
+
+  it('withMockHorizon compte en jours calendaires au changement d\'heure', () => {
+    expect(withMockHorizon(MOCK_SCORE_LOW, '2026-03-30', '2026-03-27').horizon_days).toBe(3);
   });
 
   it('refuse un payload sans score, sans verdict valide ou sans cloud_base', () => {

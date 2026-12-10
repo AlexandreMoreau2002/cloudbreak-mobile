@@ -9,6 +9,11 @@ export default {
     none: 'Pas de nuages',
     sunny: 'Dégagé',
     overcast: 'Couvert',
+    trend: {
+      notice: 'Tendance à %{days} jours : la prévision se précisera à l\'approche du jour.',
+      noticeGeneric: 'Tendance : la prévision se précisera à l\'approche du jour.',
+      dayA11y: 'Tendance : %{score} %',
+    },
     high: 'Élevée',
     medium: 'Moyenne',
     low: 'Faible',

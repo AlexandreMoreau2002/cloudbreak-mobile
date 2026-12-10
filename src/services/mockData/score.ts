@@ -3,8 +3,10 @@ import type {
   ScoreConditions,
   ScoreCloudLayerPoint,
   ScoreResponse,
+  ForecastReliability,
 } from '@/services/mockData/types';
 import i18n from '@/utils/i18n';
+import { getTodayISO, parseISODate } from '@/utils/dateUtils';
 
 export const SCORE_VERDICT_LABELS: Record<ScoreResponse['verdict'], string> = {
   none: 'Pas de nuages',
@@ -66,6 +68,9 @@ export type ScoreInput = Pick<ScoreResponse, RequiredScoreKeys> &
   };
 
 const VERDICTS: readonly ScoreResponse['verdict'][] = ['none', 'high', 'medium', 'low'];
+const RELIABILITIES: readonly ForecastReliability[] = ['full', 'trend'];
+/** Limite des mocks, alignée sur `FULL_RELIABILITY_MAX_DAYS` du backend (J+2). */
+export const MOCK_FULL_RELIABILITY_MAX_DAYS = 2;
 
 function buildConditions(conditions: ScoreConditionsInput): ScoreConditions {
   return {
@@ -135,6 +140,10 @@ export function normalizeScoreResponse(score: ScoreInput): ScoreResponse {
     optimal_window_end: score.optimal_window_end ?? null,
     sunrise: score.sunrise ?? null,
     stability_hours: score.stability_hours ?? null,
+    horizon_days: typeof score.horizon_days === 'number' ? score.horizon_days : null,
+    forecast_reliability: RELIABILITIES.includes(score.forecast_reliability as ForecastReliability)
+      ? (score.forecast_reliability as ForecastReliability)
+      : null,
     conditions: buildConditions(score.conditions),
     cloud_layer_viz: score.cloud_layer_viz
       ? {
@@ -278,6 +287,16 @@ export const MOCK_SCORE_LOW: ScoreResponse = normalizeScoreResponse({
     { pressure_hpa: 700, altitude_m: 3010, relative_humidity: 41, temperature_c: -5.1 },
   ]),
 });
+
+/** Horizon d'un mock, comme le serveur : `trend` au-delà de J+2 (`EXPO_PUBLIC_MOCK_API`). */
+export function withMockHorizon(score: ScoreResponse, date: string, today: string = getTodayISO()): ScoreResponse {
+  const days = Math.round((parseISODate(date).getTime() - parseISODate(today).getTime()) / 86_400_000);
+  return {
+    ...score,
+    horizon_days: days,
+    forecast_reliability: days > MOCK_FULL_RELIABILITY_MAX_DAYS ? 'trend' : 'full',
+  };
+}
 
 /** Map peak_id → score mock (utilise high par défaut) */
 export function getMockScore(peak_id: string): ScoreResponse {
