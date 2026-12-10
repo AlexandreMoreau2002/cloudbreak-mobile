@@ -20,7 +20,7 @@ import { DEBUG, MOCK_API } from '@/constants/devConfig';
 import { addDays, getTodayISO } from '@/utils/dateUtils';
 import { isApiErrorCode } from '@/services/fetchService';
 import { debugDataRefresh } from '@/services/dataRefreshDebug';
-import { isUnavailableCell } from '@/services/mockData/types';
+import { isTrendForecast, isUnavailableCell } from '@/services/mockData/types';
 import type { WeekScoreCell } from '@/services/mockData/types';
 import type { DayScore, WeekScores } from '@/hooks/useWeekScores';
 
@@ -68,7 +68,7 @@ function computeBestByDate(
       // Heure indisponible : ignorée par le meilleur créneau, jamais comptée comme 0 %.
       if (isUnavailableCell(score)) continue;
       const hour = Number(hourStr);
-      const candidate: DayScore = { score: score.score, verdict: score.verdict, hour };
+      const candidate: DayScore = { score: score.score, verdict: score.verdict, hour, trend: isTrendForecast(score) };
       if (!bestDay) {
         bestDay = candidate;
       } else if (candidate.score > bestDay.score) {

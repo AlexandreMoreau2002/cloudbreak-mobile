@@ -197,6 +197,23 @@ describe('WeekStrip', () => {
     expect(screen.getByText('50%')).toBeTruthy();
   });
 
+  it('marque un jour tendance par « ~ » et un libellé accessible (story 12.6)', () => {
+    const onSelectDate = jest.fn();
+    const dayScores: WeekScores = {
+      '2026-03-25': { score: 82, verdict: 'high', hour: 8 },
+      '2026-03-27': { score: 72, verdict: 'high', hour: 8, trend: true },
+    };
+
+    render(<WeekStrip selectedDate="2026-03-24" onSelectDate={onSelectDate} dayScores={dayScores} />);
+
+    expect(screen.getByText('82%')).toBeTruthy();
+    expect(screen.getByTestId('day-score-2026-03-25').props.accessibilityLabel).toBeUndefined();
+    const trendScore = screen.getByTestId('day-score-2026-03-27');
+    expect(screen.getByText('~72%')).toBeTruthy();
+    expect(trendScore.props.accessibilityLabel).toBe('score.trend.dayA11y');
+    expect(trendScore).toHaveStyle({ opacity: 0.6 });
+  });
+
   it('bascule Today en anglais quand la locale est en', () => {
     mockLocale = 'en';
     const onSelectDate = jest.fn();

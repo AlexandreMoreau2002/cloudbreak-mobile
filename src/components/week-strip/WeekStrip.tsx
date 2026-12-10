@@ -4,7 +4,8 @@
  * Ce composant affiche les jours a venir avec :
  * - le libelle jour (`Aujourd'hui` ou jour abrege selon la locale)
  * - la date courte
- * - le meilleur score disponible de la journee si `dayScores` est fourni
+ * - le meilleur score disponible de la journee si `dayScores` est fourni, precede de « ~ » et
+ *   attenue quand le serveur l'annonce comme simple tendance (au-dela de J+2, story 12.6)
  *
  * Il permet la navigation :
  * - au tap sur une tuile jour
@@ -120,9 +121,14 @@ export function WeekStrip({ selectedDate, onSelectDate, days = 7, dayScores }: W
               {dayScore ? (
                 <Text
                   testID={`day-score-${item.iso}`}
-                  style={[styles.dayScore, { color: item.active ? activeText : Colors.score[dayScore.verdict as keyof typeof Colors.score] ?? Colors.score.none }]}
+                  accessibilityLabel={dayScore.trend ? i18n.t('score.trend.dayA11y', { score: dayScore.score }) : undefined}
+                  style={[
+                    styles.dayScore,
+                    { color: item.active ? activeText : Colors.score[dayScore.verdict as keyof typeof Colors.score] ?? Colors.score.none },
+                    dayScore.trend && styles.dayScoreTrend,
+                  ]}
                 >
-                  {`${dayScore.score}%`}
+                  {dayScore.trend ? `~${dayScore.score}%` : `${dayScore.score}%`}
                 </Text>
               ) : null}
             </TouchableOpacity>
@@ -163,6 +169,10 @@ const styles = StyleSheet.create({
   dayScore: {
     fontFamily: Typography.fontFamily.semiBold,
     fontSize: Typography.fontSize.xs,
+  },
+  // Tendance (au-delà de J+2) : même couleur de verdict, en retrait.
+  dayScoreTrend: {
+    opacity: 0.6,
   },
   subLabel: {
     fontFamily: Typography.fontFamily.regular,

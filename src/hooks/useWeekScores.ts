@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { DEBUG } from '@/constants/devConfig';
 import { fetchScore } from '@/services/api/score';
 
-export type DayScore = { score: number; verdict: string; hour: number };
+export type DayScore = { score: number; verdict: string; hour: number; trend?: boolean };
 export type WeekScores = Record<string, DayScore>;
 const DAY_HOURS = [6, 8, 10, 12, 14, 16] as const;
 const TIEBREAKER_PRIORITY: Record<number, number> = {

@@ -268,6 +268,27 @@ describe('ScoreCard', () => {
     expect(onValidateTerrain).toHaveBeenCalled();
   });
 
+  it('affiche la ligne tendance au-delà de J+2 en gardant le verdict (story 12.6)', () => {
+    render(
+      <ScoreCard
+        score={makeScore({ verdict: 'high', horizon_days: 4, forecast_reliability: 'trend' })}
+        date="2026-03-27"
+      />,
+    );
+    expect(screen.getByTestId('trend-notice')).toBeTruthy();
+    expect(screen.getByText('ÉLEVÉE')).toBeTruthy();
+  });
+
+  it("n'affiche pas la ligne tendance pour une prévision fiable ou sans horizon", () => {
+    const { rerender } = render(
+      <ScoreCard score={makeScore({ horizon_days: 2, forecast_reliability: 'full' })} date="2026-03-25" />,
+    );
+    expect(screen.queryByTestId('trend-notice')).toBeNull();
+
+    rerender(<ScoreCard score={makeScore({})} date="2026-03-25" />);
+    expect(screen.queryByTestId('trend-notice')).toBeNull();
+  });
+
   it('affiche le bouton validation terrain avec les couleurs du thème sombre', () => {
     mockScheme = 'dark';
     render(<ScoreCard score={makeScore({})} date="2026-03-23" onValidateTerrain={jest.fn()} />);

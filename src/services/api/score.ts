@@ -7,15 +7,16 @@
 import { addDays } from '@/utils/dateUtils';
 import { MOCK_API, DEBUG } from '@/constants/devConfig';
 import { apiFetch, _delay } from '@/services/fetchService';
-import { isUnavailableCell } from '@/services/mockData/types';
+import { isTrendForecast, isUnavailableCell } from '@/services/mockData/types';
 import type { ScoreResponse, WeekScoreCell } from '@/services/mockData/types';
-import { getMockScore, normalizeScoreResponse } from '@/services/mockData/score';
+import { getMockScore, normalizeScoreResponse, withMockHorizon } from '@/services/mockData/score';
 import type { ScoreInput } from '@/services/mockData/score';
 
 const WEEK_DAYS = 7;
 const WEEK_HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
 const TIEBREAKER: Record<number, number> = { 6: 0, 8: 1, 16: 2, 14: 3, 10: 4, 12: 5, 18: 6, 20: 7, 22: 8 };
-type DayScore = { score: number; verdict: string; hour: number };
+/** `trend` : meilleure heure du jour annoncée comme simple tendance (story 12.6). */
+type DayScore = { score: number; verdict: string; hour: number; trend?: boolean };
 type WeekScores = Record<string, DayScore>;
 
 export type WeekScoreData = {
@@ -35,7 +36,7 @@ function computeBestByDate(byDate: WeekScoreData['byDate']): WeekScores {
       // Une heure indisponible n'est ni un 0 % ni un candidat : on l'ignore.
       if (isUnavailableCell(score)) continue;
       const hour = Number(hourValue);
-      const candidate: DayScore = { score: score.score, verdict: score.verdict, hour };
+      const candidate: DayScore = { score: score.score, verdict: score.verdict, hour, trend: isTrendForecast(score) };
       if (
         !best ||
         candidate.score > best.score ||
@@ -113,7 +114,7 @@ export async function fetchScore(
   if (MOCK_API) {
     if (DEBUG) console.debug('[api/score] MOCK fetchScore', { peak_id, date, hour });
     await _delay(400);
-    return normalizeScoreResponse(getMockScore(peak_id));
+    return withMockHorizon(normalizeScoreResponse(getMockScore(peak_id)), date);
   }
   const response = await apiFetch<ScoreInput>('/api/v1/score', token, {
     peak_id,
@@ -136,7 +137,7 @@ export async function fetchWeekScores(
         const date = addDays(startDate, index);
         return [
           date,
-          Object.fromEntries(WEEK_HOURS.map((hour) => [hour, getMockScore(peakId)])),
+          Object.fromEntries(WEEK_HOURS.map((hour) => [hour, withMockHorizon(getMockScore(peakId), date)])),
         ];
       }),
     );

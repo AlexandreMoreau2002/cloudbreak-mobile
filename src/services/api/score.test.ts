@@ -151,7 +151,11 @@ describe('api/score', () => {
     });
     expect(Object.keys(result.byDate)).toHaveLength(7);
     expect(Object.keys(result.byDate['2026-03-23'])).toHaveLength(9);
-    expect(result.byDate['2026-03-23'][6]).toMatchObject(MOCK_SCORE_LOW);
+    expect(result.byDate['2026-03-23'][6]).toMatchObject({
+      ...MOCK_SCORE_LOW,
+      horizon_days: expect.any(Number),
+      forecast_reliability: expect.any(String),
+    });
     debugSpy.mockRestore();
   });
 
@@ -173,9 +177,11 @@ describe('api/score', () => {
   it('retourne le score mock en mode MOCK_API', async () => {
     mockDevConfigState.MOCK_API = true;
 
-    await expect(fetchScore('token-123', 'peak-mont-blanc', '2026-03-23')).resolves.toEqual(
-      MOCK_SCORE_LOW,
-    );
+    await expect(fetchScore('token-123', 'peak-mont-blanc', '2026-03-23')).resolves.toEqual({
+      ...MOCK_SCORE_LOW,
+      horizon_days: expect.any(Number),
+      forecast_reliability: 'full',
+    });
     expect(mockDelay).toHaveBeenCalledWith(400);
     expect(mockApiFetch).not.toHaveBeenCalled();
   });
@@ -407,6 +413,50 @@ describe('api/score', () => {
     expect(result.bestByDate['2026-03-23']).toMatchObject({ score: 30, hour: 8 });
     // Un jour entier indisponible n'a pas de meilleur créneau (jamais 0 %).
     expect(result.bestByDate['2026-03-24']).toBeUndefined();
+  });
+
+  it('marque le meilleur créneau d\'un jour annoncé en tendance (story 12.6)', async () => {
+    const payload = makeWeekPayload() as { by_date: Record<string, Record<number, unknown>> };
+    for (const [index, date] of WEEK_DATES.entries()) {
+      const reliability = index > 2 ? 'trend' : 'full';
+      payload.by_date[date] = Object.fromEntries(
+        WEEK_HOURS.map((hour) => [
+          hour,
+          { ...MOCK_SCORE_HIGH, horizon_days: index, forecast_reliability: reliability },
+        ]),
+      );
+    }
+    mockApiFetch.mockResolvedValueOnce(payload);
+
+    const result = await fetchWeekScores('token-123', 'peak-1', '2026-03-23');
+
+    expect(result.bestByDate['2026-03-25']).toMatchObject({ trend: false });
+    expect(result.bestByDate['2026-03-26']).toMatchObject({ trend: true, verdict: MOCK_SCORE_HIGH.verdict });
+    expect(result.byDate['2026-03-26'][8]).toMatchObject({ horizon_days: 3, forecast_reliability: 'trend' });
+  });
+
+  it('sans champ d\'horizon (ancien backend), aucun jour n\'est en tendance', async () => {
+    mockApiFetch.mockResolvedValueOnce(makeWeekPayload());
+
+    const result = await fetchWeekScores('token-123', 'peak-1', '2026-03-23');
+
+    expect(Object.values(result.bestByDate).every((day) => day.trend === false)).toBe(true);
+  });
+
+  it('le mock semaine passe en tendance à partir de J+3', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-03-23T10:00:00Z'));
+    mockDevConfigState.MOCK_API = true;
+
+    try {
+      const result = await fetchWeekScores('token-123', 'peak-mont-blanc', '2026-03-23');
+
+      expect(result.byDate['2026-03-25'][6]).toMatchObject({ horizon_days: 2, forecast_reliability: 'full' });
+      expect(result.byDate['2026-03-26'][6]).toMatchObject({ horizon_days: 3, forecast_reliability: 'trend' });
+      expect(result.bestByDate['2026-03-25']?.trend).toBe(false);
+      expect(result.bestByDate['2026-03-29']?.trend).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('log le fetch mock en mode debug', async () => {
